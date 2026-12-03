@@ -6,7 +6,9 @@
   "scripts": {
     "build:check1": "cd check1 && forge build",
     "tx:check1": "node check1-hip1215.mjs",
-    "tx:check4": "node check4-hip991.mjs"
+    "tx:check4": "node check4-hip991.mjs",
+    "tx:check5-parent": "node check5-register-parent.mjs",
+    "tx:check5": "node check5-ensv2.mjs"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",
