@@ -9,6 +9,6 @@ pre-commit:
 pre-push:
   jobs:
     - name: full-check
-      # Placeholder until the stack is chosen. Replace with the real test command
-      # (for example `forge test` or `npm test`). Tracked in .agents/projects/active-backlog.md.
-      run: echo "full-check - no test command yet (stack not chosen)"
+      # Contracts must build and pass tests before anything reaches GitHub.
+      # Add the agent's tests here once packages/agent exists.
+      run: cd packages/foundry && forge build && forge test
