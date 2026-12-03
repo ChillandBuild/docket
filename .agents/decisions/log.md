@@ -1,0 +1,16 @@
+# Historical Decisions & Migrations
+
+## Migration Index
+None yet. No database and no deployed contracts.
+
+## Decisions
+
+| Date | Decision | Why | Rejected |
+|---|---|---|---|
+| 2026-12-04 | Repo created from the hackathon kit's template with the kit's new-project script (16 files) | It is the path the kit was built for | Starting from an empty folder |
+| 2026-12-04 | Local only, no GitHub remote | Owner: local is enough for now | Private or public GitHub repo on day one |
+| 2026-12-04 | The kit's root tooling and the kit's own .agents folder were not copied | Those files describe the kit, not this product. One of them states that no project code is allowed | Copying the kit root as a block |
+| 2026-12-04 | A fresh second brain was scaffolded here instead | Project memory should start empty and be about this product only | Reusing the kit's notes |
+| 2026-12-04 | Pre-commit hook is a gitleaks secret scan and nothing else | The stack is not chosen, and a leaked key is the one risk that does not depend on the stack | The kit's three other checks, which would block code commits and pushes here |
+| 2026-12-04 | The rw-checks chain scripts, the submission checklist and the research notes stay in the Hackathon folder | Owner: not now | Copying them at repo creation |
+| 2026-12-04 | Project and folder renamed from Broomstick to Docket | Owner's choice | Keeping the first name |

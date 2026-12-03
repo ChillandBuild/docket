@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+.next/
+dist/
+build/
+out/
+cache/
+__pycache__/
+.venv/
+
+# Foundry local-chain broadcasts
+broadcast/*/31337/
+
+# OS and editor
+.DS_Store
+.vscode/
+.idea/

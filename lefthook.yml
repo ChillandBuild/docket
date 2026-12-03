@@ -1,0 +1,14 @@
+# Git hooks for Docket. Install once per clone: `lefthook install`
+pre-commit:
+  parallel: true
+  jobs:
+    - name: secret-scan
+      # This repo goes public at submission: block staged keys/tokens before they reach history.
+      run: gitleaks git --pre-commit --staged --redact --no-banner
+
+pre-push:
+  jobs:
+    - name: full-check
+      # Placeholder until the stack is chosen. Replace with the real test command
+      # (for example `forge test` or `npm test`). Tracked in .agents/projects/active-backlog.md.
+      run: echo "full-check - no test command yet (stack not chosen)"
