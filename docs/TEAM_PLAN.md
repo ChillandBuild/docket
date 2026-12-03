@@ -7,24 +7,29 @@
 
 | | **Person A: Hedera (contract + chain)** | **Person B: Brain + ENS + demo page** |
 |---|---|---|
-| Who | <name> | <name> |
-| Owns folders | `contracts/`, `agent/src/hedera/`, `scripts/`, `deployments/` | `agent/src/brain/`, `agent/src/ens/`, `agent/src/api/`, `web/`, `docs/DECISIONS.md` |
+| Who | Solai | <teammate> |
+| Owns folders | `packages/foundry/`, `packages/agent/src/hedera/`, `packages/agent/scripts/`, `deployments/` | `packages/agent/src/brain/`, `packages/agent/src/ens/`, `packages/agent/src/api/`, `packages/nextjs/`, `docs/DECISIONS.md` |
 | Sponsor track | Hedera Smartest DeFi Agent | ENS Best Integration of AI Agents with ENSv2 |
 | Hands-on checks (`Docket.md`) | 1, 2, 3, 4 | 5 |
 | Claude subagents | `contracts-builder`, `backend-builder` | `backend-builder`, `frontend-builder`, `docs-writer` |
 | Docs owned | README: Hedera, proof table, "real vs simulated" · `docs/PRIZES.md` Hedera half | README: ENS, "how AI was used" · `docs/DECISIONS.md` · `docs/PRIZES.md` ENS half · video script |
 | Sessions | ETHGlobal project feedback, **Fri 23:30 IST** (both) | Same |
 
-Suggested split: whoever is stronger at Solidity takes A, because checks 1, 2 and 4 are the riskiest work in the project.
+Solai is A. Checks 1, 2 and 4 are the riskiest work in the project, so A starts on them first.
 
 **Rule of thumb:** nobody edits the other person's files. Shared files change only at a sync point, with both agreeing.
 
 **Shared files (edit only at sync points):**
-- `contracts/src/IDocket.sol` and `agent/src/shared/types.ts`: the interfaces in PRD §8. This is the line between A and B.
+- `packages/foundry/contracts/interfaces/IDocket.sol` and `packages/agent/src/shared/types.ts`: the interfaces in PRD §8. This is the line between A and B.
 - `deployments/testnet.json`: contract, token, topic, pool and account IDs. A writes it and B reads it.
 - `CLAUDE.md`, `docs/PRD.md`, this file
 
-If Scaffold HBAR's layout differs (for example `packages/nextjs`, `packages/hardhat`), keep its layout and update the folder names here and in `CLAUDE.md` at Step 0.
+The layout follows Scaffold HBAR, set up on Dec 4:
+- `packages/foundry`: the contracts.
+- `packages/nextjs`: the demo page.
+- `packages/agent`: our Node/TypeScript agent, not created yet.
+
+The scaffold's own commands are in `AGENTS.md`.
 
 ## 1. What we're building (one paragraph both of us know by heart)
 
@@ -49,14 +54,14 @@ These are copied from PRD §8. Paste them into the files below at Step 0. After 
 
 | File | What | Who implements | Who calls |
 |---|---|---|---|
-| `contracts/src/IDocket.sol` | `openPlan`, `cancelPlan`, `fire`, the 4 events, failure codes 1–6 | A | A's Hedera module |
-| `agent/src/shared/types.ts` | `TokenAudit`, `Plan`, `Objection`, `Ruling`, `PlanChange` (tighten-only), `LogEntry` | Both | Both |
-| `agent/src/hedera/index.ts` | `auditToken`, `poolState`, `readObjections`, `logToHcs`, `payout`, `openPlan`, `cancelPlan`, `checkpointEvents` | A | B's brain |
-| `agent/src/ens/index.ts` | `openCase`, `closeCase`, `resolveHederaAccount`, `registerGuest` | B | B's brain |
+| `packages/foundry/contracts/interfaces/IDocket.sol` | `openPlan`, `cancelPlan`, `fire`, the 4 events, failure codes 1–6 | A | A's Hedera module |
+| `packages/agent/src/shared/types.ts` | `TokenAudit`, `Plan`, `Objection`, `Ruling`, `PlanChange` (tighten-only), `LogEntry` | Both | Both |
+| `packages/agent/src/hedera/index.ts` | `auditToken`, `poolState`, `readObjections`, `logToHcs`, `payout`, `openPlan`, `cancelPlan`, `checkpointEvents` | A | B's brain |
+| `packages/agent/src/ens/index.ts` | `openCase`, `closeCase`, `resolveHederaAccount`, `registerGuest` | B | B's brain |
 
-Until S2, B codes against a mock of A's Hedera module with exactly these signatures, and `web/` builds against JSON fixtures of the API shapes. Every mock is removed at S3.
+Until S2, B codes against a mock of A's Hedera module with exactly these signatures, and `packages/nextjs/` builds against JSON fixtures of the API shapes. Every mock is removed at S3.
 
-### Agent API (B serves, `web/` consumes)
+### Agent API (B serves, `packages/nextjs/` consumes)
 
 | Method | Path | Returns |
 |---|---|---|
@@ -93,7 +98,7 @@ Until S2, B codes against a mock of A's Hedera module with exactly these signatu
   - The swap runs inside try/catch so a low output emits `MIN_OUT`.
   - An agent-only guard.
   - Tests for each failure code.
-- [ ] **A6. Hedera module** (`agent/src/hedera/`): the 8 functions in §2, with tests against recorded mirror-node responses. `auditToken` must work on mainnet too (live verdict).
+- [ ] **A6. Hedera module** (`packages/agent/src/hedera/`): the 8 functions in §2, with tests against recorded mirror-node responses. `auditToken` must work on mainnet too (live verdict).
 - [ ] **A7. Scenario scripts:** crisis steps 1, 2 and 9 from PRD §5.2 (mint and sell, freeze 0.0.A, 0.0.B dumps, freeze 0.0.B and wipe). Also `reset-scenario`, so the demo can run again for every judge and for every video take.
 - [ ] **A8. Deploy and verify** `Docket.sol` on HashScan (Sourcify), and update `deployments/testnet.json`.
 - [ ] **A9. Live verdict:** `auditToken` on mainnet for 0.0.1055459 and 0.0.456858, plus prices, fed to B's ruling.
@@ -103,7 +108,7 @@ Until S2, B codes against a mock of A's Hedera module with exactly these signatu
   - The Hedera half of `docs/PRIZES.md`.
 
 ### Done when
-`scripts/crisis.ts` runs the whole hero on testnet. HashScan links for every step are in the README, and `forge test`/`hardhat test` passes.
+`packages/agent/scripts/crisis.ts` runs the whole hero on testnet. HashScan links for every step are in the README. `forge test` passes, and so does the testnet-fork run (`npm run foundry:test:testnet`).
 
 ### Fallbacks (decide at S1)
 - **Check 1 fails:** fire each checkpoint with an SDK scheduled transaction (HIP-423) that calls `fire`. The contract still checks every condition itself.
@@ -137,7 +142,7 @@ Until S2, B codes against a mock of A's Hedera module with exactly these signatu
   - Bot names: `kavya-bot`, `spam-bot`, and `anon` (which lists a different account, to show the refusal).
   - Guest names for judges.
 - [ ] **B6. API** (§2), with a rate limit and at most 3 upheld payouts per case.
-- [ ] **B7. Demo page** (`web/`), built against fixtures from the start:
+- [ ] **B7. Demo page** (`packages/nextjs/`), built against fixtures from the start:
   - Case timeline and a countdown read from the ENS expiry.
   - Objection form: "as guest" or "from an unlisted account".
   - Rulings with reasons, and links to HashScan, Sepolia Etherscan and the HCS log.
@@ -166,7 +171,7 @@ Past teams ran late: Surety was about 5 hours behind at its deploy checkpoint an
 
 | Sync | Clock (IST) | T0+ | Gate |
 |---|---|---|---|
-| Step 0 | Fri 03:00 → 04:30 | 4.5h | Repo scaffolded (Scaffold HBAR), interfaces pasted from PRD §8, accounts created and funded, `.env.example` written |
+| Step 0 | Fri 03:00 → 04:30 | 4.5h | Repo scaffolded with Scaffold HBAR, Hedera Skills and Docs MCP (done Dec 4); interfaces pasted from PRD §8; accounts created and funded; `.env.example` written |
 | **S0** | **Fri 04:30** | 6h | **Interfaces locked.** Sleep Fri 04:30 → 10:30 |
 | **S1** | **Fri 17:00** | 18.5h | **Go/no-go on checks 1–5.** Any check not passed takes its fallback now |
 | Feedback | Fri 23:30 → Sat 01:30 | 25h | ETHGlobal project feedback session: pitch the one line, ask the 3 questions in §9 |
@@ -246,13 +251,13 @@ From the kit: `research/past-winners.md`, `research/surety-process.md`, `researc
 - **Sync points:** run `/sync`, then `/prize-check`.
 
 ## 9. Open items to confirm at S0
-- [ ] Who is A and who is B?
+- [x] Who is A and who is B? Solai is A; the teammate is B.
 - [ ] Track confirmed as From Scratch on the Hacker Dashboard?
 - [ ] Testnet HBAR in every account (about 12), and Sepolia ETH in the ENS wallet?
 - [ ] Is `docket.eth` free on Sepolia ENSv2? (Mainnet is unchecked; registering there is stretch 7.)
 - [ ] Claude API key with enough credit for the whole event plus judging week?
-- [ ] Hosting: Vercel for `web/`, and an always-on host for `agent/`?
-- [ ] Scaffold HBAR layout vs. the folder names in §0?
+- [ ] Hosting: Vercel for `packages/nextjs/`, and an always-on host for `packages/agent/`?
+- [x] Scaffold HBAR layout vs. the folder names in §0? Done Dec 4; §0 uses the `packages/` layout.
 - [ ] **Ask Hedera** (Discord, and at the Fri 23:30 session): does a swap run by a HIP-1215 call the agent scheduled count as "the agent executes a DeFi action"?
 - [ ] **Ask ENS** (same session): is ENS central enough here, given an HCS message could also announce a case? Does Sepolia vs. mainnet change placing?
 - [ ] **Ask both:** can a judge reviewing async use the guest objection, or do they prefer a recorded walkthrough plus the live page?

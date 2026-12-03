@@ -14,3 +14,7 @@ None yet. No database and no deployed contracts.
 | 2026-12-04 | Pre-commit hook is a gitleaks secret scan and nothing else | The stack is not chosen, and a leaked key is the one risk that does not depend on the stack | The kit's three other checks, which would block code commits and pushes here |
 | 2026-12-04 | The rw-checks chain scripts, the submission checklist and the research notes stay in the Hackathon folder | Owner: not now | Copying them at repo creation |
 | 2026-12-04 | Project and folder renamed from Broomstick to Docket | Owner's choice | Keeping the first name |
+| 2026-12-04 | Stack: Scaffold HBAR 1.1.1 blank template, Foundry, npm workspaces | Hedera's recommended starter; Foundry brings hedera-forking for testnet-fork tests of HTS calls | Hardhat; the payments-scheduler template (a whole app to strip out) |
+| 2026-12-04 | Hedera Skills via Claude Code plugins (4 of 9), not `npx skills add --all` | Only what A and B need; dev-intelligence and hackathon-prd clash with our own CLAUDE.md and PRD | All 9 skills copied into the repo |
+| 2026-12-04 | Hedera Harness not installed | It builds whole features on its own branches, which clashes with the A/B split and is hard to attribute | Installing it for spec-driven feature runs |
+| 2026-12-04 | Person A is Solai | Owner's choice | |

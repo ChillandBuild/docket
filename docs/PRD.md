@@ -117,7 +117,7 @@ Staged on testnet with our own USDX. Everything staged is labelled as ours.
                           │ viem                │ HTS: USDX (freeze/wipe/supply keys)       │
                           │                     │ HCS: objections topic (HIP-991, 2 HBAR)   │
  ┌──────────┐  HTTP  ┌────┴─────────────────┐   │      log topic (every decision)           │
- │ web/     │◄──────►│ agent/ (Node, TS)    │◄─►│ fee account (agent can't spend)           │
+ │ nextjs/  │◄──────►│ agent/ (Node, TS)    │◄─►│ fee account (agent can't spend)           │
  │ demo page│        │ planner · auditor ·  │   └───────────────────────────────────────────┘
  │ (Next.js)│        │ case mgr · judge ·   │◄── Hedera mainnet mirror node (read-only verdict)
  └──────────┘        │ executor · payouts · │◄── Claude API (judge, planner)
@@ -127,22 +127,27 @@ Staged on testnet with our own USDX. Everything staged is labelled as ours.
 
 | Component | Folder | Owner | Job |
 |---|---|---|---|
-| `Docket.sol` | `contracts/` | A | Schedules checkpoints (HIP-1215), re-checks at fire time, swaps with a minimum output, emits passed/failed |
-| Hedera module | `agent/src/hedera/` | A | Mirror-node reads (token keys, freezes, balances, HCS messages, pools), HCS writes, payouts, calls to `Docket.sol` |
-| Scenario scripts | `scripts/` | A | Create USDX, seed the pool, create both topics and the fee account; attacker mint and sell; issuer freeze and wipe |
-| Brain | `agent/src/brain/` | B | Planner, token-key auditor rules, objection judge, crisis checklist, replays, the "tighten only" guard |
-| ENS module | `agent/src/ens/` | B | Open and close case names, write records, resolve an objector's Hedera account, register guest and bot names |
-| API | `agent/src/api/` | B | Routes in §8.2 |
-| Demo page | `web/` | B | Live case view, file an objection as a guest, timeline, HashScan and Etherscan links, replays, live verdict |
+| `Docket.sol` | `packages/foundry/` | A | Schedules checkpoints (HIP-1215), re-checks at fire time, swaps with a minimum output, emits passed/failed |
+| Hedera module | `packages/agent/src/hedera/` | A | Mirror-node reads (token keys, freezes, balances, HCS messages, pools), HCS writes, payouts, calls to `Docket.sol` |
+| Scenario scripts | `packages/agent/scripts/` | A | Create USDX, seed the pool, create both topics and the fee account; attacker mint and sell; issuer freeze and wipe |
+| Brain | `packages/agent/src/brain/` | B | Planner, token-key auditor rules, objection judge, crisis checklist, replays, the "tighten only" guard |
+| ENS module | `packages/agent/src/ens/` | B | Open and close case names, write records, resolve an objector's Hedera account, register guest and bot names |
+| API | `packages/agent/src/api/` | B | Routes in §8.2 |
+| Demo page | `packages/nextjs/` | B | Live case view, file an objection as a guest, timeline, HashScan and Etherscan links, replays, live verdict |
 
-**Proposed stack (lock at S0):**
-- **Scaffold HBAR** (`npx scaffold-hbar@latest`): a Next.js monorepo with Hardhat or Foundry, with Hedera Skills and the Docs MCP set up. Hedera's own recommendation at the workshop.
+**Stack (chosen Dec 4):**
+- **Scaffold HBAR 1.1.1**, blank template, with Foundry and npm: Hedera's own recommendation at the workshop.
+  - `packages/foundry` holds the contracts.
+  - `packages/nextjs` holds the demo page.
+  - `packages/agent` (Node, TypeScript) is ours to add.
+  - Foundry ships with `hedera-forking`, so `npm run foundry:test:testnet` runs tests against a fork of testnet with HTS calls emulated. The scheduled calls (HIP-1215) still need real testnet (check 1).
+  - Node 22 is required (`.nvmrc`).
 - **Hedera:** `@hashgraph/sdk` for HCS, HTS and transfers, and the JSON-RPC relay for the contract.
 - **ENS:** `viem` on Sepolia, using the official ENSv2 Sepolia deployment. One Mumbai winner had to migrate off an older test deployment mid-event.
 - **AI:** the Anthropic TypeScript SDK. Default model `claude-sonnet-5-5`; try `claude-opus-5-5` if rulings are weak.
 - **Hosting:**
-  - `web/` on Vercel.
-  - `agent/` on an always-on host (Railway, Fly or a small VM), so the demo works while judges review it.
+  - `packages/nextjs/` on Vercel.
+  - `packages/agent/` on an always-on host (Railway, Fly or a small VM), so the demo works while judges review it.
 
 From Scratch allows public starter kits; the README says which files came from the template.
 
@@ -201,7 +206,7 @@ The written requirements, copied exactly, go in `docs/PRIZES.md`. The mapping be
 
 ## 8. Interfaces
 
-Copy these into the code at Step 0 (`contracts/src/IDocket.sol`, `agent/src/shared/types.ts`), then lock them. Change them only at a sync point with both people agreeing.
+Copy these into the code at Step 0 (`packages/foundry/contracts/interfaces/IDocket.sol`, `packages/agent/src/shared/types.ts`), then lock them. Change them only at a sync point with both people agreeing.
 
 ### 8.1 Contract: `IDocket` (Hedera testnet)
 
@@ -248,7 +253,7 @@ interface IDocket {
 - The exact HIP-1215 and HTS function signatures, copied from the Hedera docs.
 - The gas each `fire` needs. Hedera's template used about 1.4M gas with a 3 s margin.
 
-### 8.2 Agent API (B serves, `web/` consumes; build the web against fixtures of exactly this shape)
+### 8.2 Agent API (B serves, `packages/nextjs/` consumes; build the web against fixtures of exactly this shape)
 
 | Method | Path | Returns |
 |---|---|---|
@@ -259,9 +264,9 @@ interface IDocket {
 | GET | `/api/verdict/live` | Live mainnet audit of USDC[hts] vs native USDC with the ruling |
 | GET | `/api/health` | Agent, mirror-node, ENS and treasury balance status |
 
-Scenario steps (attacker mint, freeze, wipe) run from `scripts/` on our machine, never from a public route.
+Scenario steps (attacker mint, freeze, wipe) run from `packages/agent/scripts/` on our machine, never from a public route.
 
-### 8.3 Shared types and records (`agent/src/shared/types.ts`)
+### 8.3 Shared types and records (`packages/agent/src/shared/types.ts`)
 
 ```ts
 export type Mode = "everyday" | "crisis";
@@ -352,7 +357,7 @@ export interface LogEntry { kind: LogKind; caseId: string; at: string; data: unk
 | Price ceiling enforced as a minimum output, not an oracle | Testnet prices aren't real, and the swap's own minimum output is checked on-chain anyway | Dec 4 |
 | Objections can only tighten the plan, enforced in code | Closes prompt injection and makes the AI's power bounded and explainable | Dec 4 |
 | Team of 2: A owns everything on Hedera, B owns the brain, ENS and the demo page | Clean folder split along the A ↔ B module boundary in §8.3 | Dec 4 |
-| Proposed: Scaffold HBAR monorepo, TypeScript agent, Claude for the judge | Hedera's recommended starter; one language across agent, scripts and web | Dec 4 (lock at S0) |
+| Scaffold HBAR (blank) + Foundry + npm, TypeScript agent, Claude for the judge | Hedera's recommended starter; Foundry brings `hedera-forking` for testnet-fork tests of HTS calls; one language across agent, scripts and web | Dec 4 |
 
 ## 11. Scope
 
