@@ -1,0 +1,16 @@
+{
+  "enabledPlugins": {
+    "native-services-js@hedera-skills": true,
+    "system-contracts@hedera-skills": true,
+    "hiero-cli@hedera-skills": true,
+    "hackathon-helper@hedera-skills": true
+  },
+  "extraKnownMarketplaces": {
+    "hedera-skills": {
+      "source": {
+        "source": "github",
+        "repo": "hedera-dev/hedera-skills"
+      }
+    }
+  }
+}
