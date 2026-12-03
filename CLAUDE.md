@@ -65,6 +65,7 @@ If S3 slips, cut in order: 1) stretch items (PRD §11) 2) everyday mode 3) repla
 | ENSv2 UserRegistryImpl (Sepolia) | 0x9bd8a88719068d09ecee662f36c0e3856708366a | [same] |
 | ENSv2 PermissionedResolverImpl (Sepolia) | 0x115eb53f0c60696633855f90b138178fb40b2b2c | [same] |
 | ENSv2 PublicResolverV2 (Sepolia) | 0xdc4a563d00f5c3012b699794eb9e13a561be386f | [same] |
+| ENSv2 payment token: MockUSDC (Sepolia) | 0x240b0316df57887dbbe58b586508b19e633a14aa (NOT 0x16f9…aa8e: oracle rejects it) | [deployments table; isPaymentToken = true on oracle 0x8196…263a, Dec 4] |
 | Universal Resolver for viem (Sepolia) | built into viem ≥2.35.0 (proxy 0xeEeE…EeEe). Do NOT pass 0x24e1… | [viem source; docs.ens.domains/web/ensv2-readiness] |
 
 ## Sponsor facts (from docs and workshops; check these before relying on memory)
@@ -76,7 +77,7 @@ If S3 slips, cut in order: 1) stretch items (PRD §11) 2) everyday mode 3) repla
 - HTS: associate a token to the contract before it receives or swaps it. `totalSupply` is NOT on 0x167: read it from the token's ERC-20 address or `getFungibleTokenInfo`.
 - HIP-991: the fee schedule key must be set at topic creation (can't add later). Fee goes to a named fee-collector account; up to 10 keys can be exempt. Submitters cap fees with `setCustomFeeLimits` (SDK name; the HIP calls it max custom fees). The agent's key is fee-exempt on the objection topic. Fee collector key: proposed 2-of-2 of A's and B's personal keys, so the agent can't sign for it (PRD §9). Testnet topic 0.0.11330395 has no fee.
 - ENSv2: writing a text record needs ROLE_SET_TEXT (1<<4) on that resolver instance (owning the name is not enough). The write takes a DNS-encoded name, not a namehash. Objector name → Hedera account: NOT decided. B decides in Check 5: address record with coin type 3030 (Hedera's SLIP-44) or text record `hedera.account` (TEAM_PLAN B1).
-- ENSv2 parent name: ETHRegistrar commit → wait ≥60 s → register; paid in a test ERC-20 (USDC/DAI, check `isPaymentToken`), Sepolia ETH only for gas. Subnames need the parent's own UserRegistry proxy (VerifiableFactory.deployProxy) + `setSubregistry`; `UserRegistry.register(..., uint64 expiry)` takes an absolute timestamp. An expired parent stops its subnames resolving. Source: docs.ens.domains/ensv2/*.
+- ENSv2 parent name: ETHRegistrar commit → wait 60 s–24 h → register (min 28 days); ~8 MockUSDC/year, mint is open on Sepolia; Sepolia ETH only for gas. Script: `scripts/spikes/check5-register-parent.mjs`. docket.eth was AVAILABLE on Dec 4. Subnames need the parent's own UserRegistry proxy (VerifiableFactory.deployProxy) + `setSubregistry`; `UserRegistry.register(..., uint64 expiry)` takes an absolute timestamp. An expired parent stops its subnames resolving. Source: docs.ens.domains/ensv2/*.
 - HashScan display of scheduled contract calls was an open issue (#2269): check on day 1.
 - ENS: use the official ENSv2 Sepolia deployment. A Mumbai winner had to migrate off an older test deployment mid-event.
 - SDK and framework versions change fast. Read the current docs, or the installed package in `node_modules/`, before writing code against them.

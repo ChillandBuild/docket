@@ -27,4 +27,3 @@ Verified rows move to CLAUDE.md "Pinned addresses" and leave this list. The ENSv
 | SAUCE token | Hedera testnet | 0.0.1183558 | UNVERIFIED (from rw-checks script) |
 | WHBAR | Hedera testnet | 0.0.15058 | UNVERIFIED (from rw-checks script) |
 | SaucerSwap QuoterV2 | Hedera testnet | 0.0.1390002 | UNVERIFIED (from rw-checks script) |
-| ENS test USDC for parent-name payment | Sepolia | MockUSDC 0x240b0316df57887dbbe58b586508b19e633a14aa vs 0x16f95d91dba7da3aca778ec053df0ff6c6a8aa8e | CONFLICT between two ENS doc pages: call isPaymentToken first |
