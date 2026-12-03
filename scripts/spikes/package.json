@@ -1,0 +1,16 @@
+{
+  "name": "docket-spikes",
+  "private": true,
+  "type": "module",
+  "description": "Docket gate checks 1-5 (Hedera testnet + Sepolia ENSv2). Each tx:* script sends real testnet transactions.",
+  "scripts": {
+    "build:check1": "cd check1 && forge build",
+    "tx:check1": "node check1-hip1215.mjs",
+    "tx:check4": "node check4-hip991.mjs"
+  },
+  "dependencies": {
+    "@hiero-ledger/sdk": "2.91.0",
+    "dotenv": "18.0.10",
+    "viem": "2.58.8"
+  }
+}

@@ -23,3 +23,5 @@ broadcast/*/31337/
 
 # Lint cache
 .eslintcache
+# Spike run outputs (tx ids land in docs/refs.md by hand)
+results/
