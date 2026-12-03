@@ -1,0 +1,45 @@
+{
+  "name": "docket",
+  "version": "0.0.1",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "packages/nextjs",
+      "packages/foundry"
+    ]
+  },
+  "scripts": {
+    "foundry:account": "npm run account -w @docket/foundry --",
+    "foundry:account:generate": "npm run account:generate -w @docket/foundry --",
+    "foundry:account:import": "npm run account:import -w @docket/foundry --",
+    "foundry:account:reveal-pk": "npm run account:reveal-pk -w @docket/foundry --",
+    "foundry:chain": "npm run chain -w @docket/foundry --",
+    "foundry:clean": "npm run clean -w @docket/foundry --",
+    "foundry:compile": "npm run compile -w @docket/foundry --",
+    "foundry:test": "npm run test -w @docket/foundry --",
+    "foundry:test:local": "npm run test:local -w @docket/foundry --",
+    "foundry:test:testnet": "npm run test:testnet -w @docket/foundry --",
+    "foundry:test:mainnet": "npm run test:mainnet -w @docket/foundry --",
+    "foundry:deploy": "npm run deploy -w @docket/foundry --",
+    "foundry:flatten": "npm run flatten -w @docket/foundry --",
+    "foundry:fork": "npm run fork -w @docket/foundry --",
+    "foundry:format": "npm run format -w @docket/foundry --",
+    "foundry:lint": "npm run lint -w @docket/foundry --",
+    "foundry:lint-staged": "npm run lint-staged -w @docket/foundry --",
+    "foundry:verify:testnet": "npm run verify:testnet -w @docket/foundry --",
+    "foundry:verify:mainnet": "npm run verify:mainnet -w @docket/foundry --",
+    "format": "npm run next:format -- && npm run foundry:format --",
+    "lint": "npm run next:lint -- && npm run foundry:lint --",
+    "next:build": "npm run build -w @docket/nextjs --",
+    "next:check-types": "npm run check-types -w @docket/nextjs --",
+    "next:dev": "npm run dev -w @docket/nextjs --",
+    "next:format": "npm run format -w @docket/nextjs --",
+    "next:lint": "npm run lint -w @docket/nextjs --",
+    "next:serve": "npm run serve -w @docket/nextjs --",
+    "next:start": "npm run start -w @docket/nextjs --"
+  },
+  "packageManager": "npm@10.0.0",
+  "engines": {
+    "node": ">=22.23.4 <23"
+  }
+}
