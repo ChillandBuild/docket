@@ -1,107 +1,258 @@
 # Docket: Team Split and Development Plan
 
-> Deadline: **<day, time IST>**. Target submission: **1 hour earlier**.
+> Deadline: **Sun Dec 6, 22:30 IST** (no late submissions). Target submission: **Sun 21:30 IST**.
+> Hacking started Thu Dec 3, 22:30 IST (T0). This plan was written Fri Dec 4, 03:00 IST (T0+4.5h).
 
 ## 0. The team at a glance
 
-| | **Person A: <area>** | **Person B: <area>** | **Person C: <area>** |
-|---|---|---|---|
-| Owns folders | | | |
-| Sponsor track | | | |
-| Claude subagent | | | |
-| Docs owned | | | |
-| Workshops to attend | | | |
+| | **Person A: Hedera (contract + chain)** | **Person B: Brain + ENS + demo page** |
+|---|---|---|
+| Who | <name> | <name> |
+| Owns folders | `contracts/`, `agent/src/hedera/`, `scripts/`, `deployments/` | `agent/src/brain/`, `agent/src/ens/`, `agent/src/api/`, `web/`, `docs/DECISIONS.md` |
+| Sponsor track | Hedera Smartest DeFi Agent | ENS Best Integration of AI Agents with ENSv2 |
+| Hands-on checks (`Docket.md`) | 1, 2, 3, 4 | 5 |
+| Claude subagents | `contracts-builder`, `backend-builder` | `backend-builder`, `frontend-builder`, `docs-writer` |
+| Docs owned | README: Hedera, proof table, "real vs simulated" · `docs/PRIZES.md` Hedera half | README: ENS, "how AI was used" · `docs/DECISIONS.md` · `docs/PRIZES.md` ENS half · video script |
+| Sessions | ETHGlobal project feedback, **Fri 23:30 IST** (both) | Same |
 
-**Rule of thumb:** nobody edits another person's files. Shared files change only at a sync point, with everyone agreeing.
+Suggested split: whoever is stronger at Solidity takes A, because checks 1, 2 and 4 are the riskiest work in the project.
+
+**Rule of thumb:** nobody edits the other person's files. Shared files change only at a sync point, with both agreeing.
 
 **Shared files (edit only at sync points):**
-- `<interfaces path>`: the API everyone codes against (§2)
-- `deployments/<network>.json`: deployed addresses
-- `CLAUDE.md`, this file
+- `contracts/src/IDocket.sol` and `agent/src/shared/types.ts`: the interfaces in PRD §8. This is the line between A and B.
+- `deployments/testnet.json`: contract, token, topic, pool and account IDs. A writes it and B reads it.
+- `CLAUDE.md`, `docs/PRD.md`, this file
 
-## 1. What we're building (one paragraph everyone knows by heart)
-<Paragraph.>
+If Scaffold HBAR's layout differs (for example `packages/nextjs`, `packages/hardhat`), keep its layout and update the folder names here and in `CLAUDE.md` at Step 0.
 
-**Decisions already made (don't re-debate):**
--
+## 1. What we're building (one paragraph both of us know by heart)
+
+Docket is a treasury agent on Hedera that puts every stablecoin decision on trial before it acts.
+- **The case:** each pending trade becomes a public case under an ENS name that expires in 10 minutes.
+- **Objections:** anyone whose ENS name lists their Hedera account can pay 2 HBAR to object. The AI checks each objection against live data. A true one changes the plan and earns 2 + 3 HBAR; a wrong one loses its fee.
+- **The checkpoints:** when the name expires, our contract schedules its own checkpoints on Hedera. Each one re-checks the facts on-chain and either swaps on SaucerSwap or refuses, visibly on HashScan.
+
+The hero: a stranger's objection stops the agent from buying a crashed stablecoin at $0.64, and it buys at about $0.43 once the facts are fixed.
+
+**Decisions already made (don't re-debate; reasons in PRD §10):**
+- The sponsors are Hedera Smartest DeFi and ENS: 2 partner slots, nothing else.
+- Trading runs on Hedera testnet and names on Sepolia ENSv2. Mainnet is read-only, for the live verdict.
+- Objections can only tighten a plan, and code enforces that, not the model.
+- The price ceiling is a minimum output on the swap, not an oracle.
+- The video leads with the crisis hero; everyday mode gets about 20 s.
+- Bounce or Bust's second coin (USDY) is dropped.
 
 ## 2. Locked interfaces (agree at S0, then code against them)
 
-```
-<contract interfaces / shared types>
-```
+These are copied from PRD §8. Paste them into the files below at Step 0. After S0, change them only at a sync point.
 
-### Backend API (B serves, C consumes; C builds against fixtures with exactly this shape)
+| File | What | Who implements | Who calls |
+|---|---|---|---|
+| `contracts/src/IDocket.sol` | `openPlan`, `cancelPlan`, `fire`, the 4 events, failure codes 1–6 | A | A's Hedera module |
+| `agent/src/shared/types.ts` | `TokenAudit`, `Plan`, `Objection`, `Ruling`, `PlanChange` (tighten-only), `LogEntry` | Both | Both |
+| `agent/src/hedera/index.ts` | `auditToken`, `poolState`, `readObjections`, `logToHcs`, `payout`, `openPlan`, `cancelPlan`, `checkpointEvents` | A | B's brain |
+| `agent/src/ens/index.ts` | `openCase`, `closeCase`, `resolveHederaAccount`, `registerGuest` | B | B's brain |
+
+Until S2, B codes against a mock of A's Hedera module with exactly these signatures, and `web/` builds against JSON fixtures of the API shapes. Every mock is removed at S3.
+
+### Agent API (B serves, `web/` consumes)
 
 | Method | Path | Returns |
 |---|---|---|
-| | | |
+| GET | `/api/cases` | `CaseSummary[]` |
+| GET | `/api/cases/:id` | `CaseDetail`: plan, audits, objections with rulings, schedules, checkpoint events, links |
+| POST | `/api/cases/:id/objections` | `{ text, as: "guest" \| "unlisted" }` → `{ seq, txId }`. Rate-limited |
+| GET | `/api/replays` | `Replay[]` |
+| GET | `/api/verdict/live` | Live mainnet USDC[hts] vs native USDC audit and ruling |
+| GET | `/api/health` | Agent, mirror node, ENS, treasury balance |
 
-## 3. Person A: <area>
-**Goal:**
-### Tasks
-- [ ] A1. <Riskiest item first, with a time limit>
-- [ ] A2.
+## 3. Person A: Hedera (contract + chain)
+
+**Goal:** the crisis scenario runs from scripts, end to end on testnet. HashScan shows one `CheckpointFailed(NOT_FROZEN)` and then the checkpoints passing with real SaucerSwap swaps.
+
+### Tasks (riskiest first; each check has a time limit)
+- [ ] **A0. Step 0 (both, about 1 h):**
+  - Create testnet accounts and fund them from portal.hedera.com: agent, treasury, issuer, attacker (0.0.A), attacker's second account (0.0.B), 3 bots, 3 guests, and the fee collector.
+  - The fee collector's key is a 2-of-2 of our two personal keys, so the agent can't spend from it. HashScan shows this.
+  - Write every ID to `deployments/testnet.json`; keys go in `.env` only.
+- [ ] **A1. Check 1 (≤ 3 h):** a minimal contract schedules its own call 60 s ahead with HIP-1215, and it fires on its own.
+  - Record who `msg.sender` is at fire time, the gas used, and how HashScan shows a scheduled call (issue #2269 was open).
+  - Write the result in `CLAUDE.md` under "Verified SDK patterns".
+- [ ] **A2. Check 4 (≤ 2 h):**
+  - Create the objection topic with a HIP-991 fixed fee of 2 HBAR, paid to the fee collector, with the agent's key fee-exempt.
+  - A bot account posts, and the fee shows up in the fee collector.
+  - Also create the free log topic.
+- [ ] **A3. Check 3 (≤ 3 h):** create USDX with freeze, wipe and supply keys, and seed a SaucerSwap testnet pool (USDX/USDC or USDX/HBAR). Find out whether creating a pool costs a fee.
+- [ ] **A4. Check 2 (≤ 4 h, after A1 and A3):** inside the scheduled call, the contract:
+  - reads `isFrozen`, `getTokenKey` and `totalSupply` through 0x167;
+  - swaps through the SaucerSwap router with a minimum output.
+  - It needs token association, router approval, and HBAR in the contract for gas.
+- [ ] **A5. `Docket.sol` in full:**
+  - `openPlan`, `cancelPlan` and `fire`, with every condition in `Conditions`.
+  - The swap runs inside try/catch so a low output emits `MIN_OUT`.
+  - An agent-only guard.
+  - Tests for each failure code.
+- [ ] **A6. Hedera module** (`agent/src/hedera/`): the 8 functions in §2, with tests against recorded mirror-node responses. `auditToken` must work on mainnet too (live verdict).
+- [ ] **A7. Scenario scripts:** crisis steps 1, 2 and 9 from PRD §5.2 (mint and sell, freeze 0.0.A, 0.0.B dumps, freeze 0.0.B and wipe). Also `reset-scenario`, so the demo can run again for every judge and for every video take.
+- [ ] **A8. Deploy and verify** `Docket.sol` on HashScan (Sourcify), and update `deployments/testnet.json`.
+- [ ] **A9. Live verdict:** `auditToken` on mainnet for 0.0.1055459 and 0.0.456858, plus prices, fed to B's ruling.
+- [ ] **A10. Host the agent** on an always-on server. Judging runs Dec 7–10, so it has to stay up. Add a low-balance alert on the treasury and guest accounts.
+- [ ] **A11. Proof:**
+  - The README proof table: HashScan links for every scheduled call, pass, fail, swap, payout and HCS topic.
+  - The Hedera half of `docs/PRIZES.md`.
+
 ### Done when
+`scripts/crisis.ts` runs the whole hero on testnet. HashScan links for every step are in the README, and `forge test`/`hardhat test` passes.
+
 ### Fallbacks (decide at S1)
--
+- **Check 1 fails:** fire each checkpoint with an SDK scheduled transaction (HIP-423) that calls `fire`. The contract still checks every condition itself.
+- **Check 2 fails:** the contract checks the conditions and emits "passed", and the agent swaps right after. This is weaker, so the README says so.
+- **Check 3 fails** (the pool can't be created): a minimal constant-product pool contract of our own, labelled, behind the same swap call.
+- **Check 4 fails:** a plain HCS topic plus a separate 2 HBAR transfer whose memo names the message. The agent matches them, and spam filtering moves off-chain.
 
-## 4. Person B: <area>
-**Goal:**
+## 4. Person B: Brain + ENS + demo page
+
+**Goal:** a judge opens the hosted page, files an objection on the open case, and watches it get ruled and paid, with no terminal and nothing hard-coded.
+
 ### Tasks
-- [ ] B1. <Sponsor sandbox spike: get one real round trip working before anything else>
-- [ ] B2.
+- [ ] **B0. Step 0 (both, about 1 h):**
+  - A Sepolia wallet with Sepolia ETH.
+  - The Claude API key in `.env`.
+  - Find out whether `docket.eth` is free on Sepolia ENSv2; if not, pick a close name today and use it everywhere.
+- [ ] **B1. Check 5 (≤ 3 h):** from code, on the **official** ENSv2 Sepolia deployment:
+  - Give `docket.eth` its own registry.
+  - Register a 10-minute subname with text records, and read it back through the Universal Resolver.
+  - Set an objector name's Hedera account and read it back. Decide: an address record with coin type 3030 (Hedera's SLIP-44 number), or a text record `hedera.account`.
+- [ ] **B2. Judge and tighten-only guard:**
+  - The judge is Claude with read-only tools (mirror-node lookups through A's module) and returns a fixed-shape `Ruling`.
+  - The guard is plain code that drops any `PlanChange` that raises the size, changes the token or changes the recipient.
+  - Test it with hostile objections (prompt injection, "send 1000 HBAR to…", fake evidence).
+- [ ] **B3. Planner:**
+  - Everyday plan: size, route, and a key audit of every token.
+  - Crisis checklist: cause, checkpoints, ceiling, who gets repaid.
+  - Output is a `Plan` that maps directly to `IDocket.Conditions`.
+- [ ] **B4. Case lifecycle:** plan → open the case name → poll objections → check that the payer equals the account the name lists (refused unread otherwise) → rule → pay → close at expiry → `openPlan` → watch the checkpoints. Every step goes to `logToHcs`.
+- [ ] **B5. ENS module:** `openCase`, `closeCase`, `resolveHederaAccount` and `registerGuest`.
+  - Bot names: `kavya-bot`, `spam-bot`, and `anon` (which lists a different account, to show the refusal).
+  - Guest names for judges.
+- [ ] **B6. API** (§2), with a rate limit and at most 3 upheld payouts per case.
+- [ ] **B7. Demo page** (`web/`), built against fixtures from the start:
+  - Case timeline and a countdown read from the ENS expiry.
+  - Objection form: "as guest" or "from an unlisted account".
+  - Rulings with reasons, and links to HashScan, Sepolia Etherscan and the HCS log.
+  - The replays and the live verdict.
+- [ ] **B8. Replays:** USR and USDC[hts] from recorded public inputs, each showing "price rule says X, Docket says Y".
+- [ ] **B9. Write-ups:**
+  - `docs/DECISIONS.md`: what the AI decides vs. what the contract checks. This is a Hedera requirement.
+  - The ENS usage table: feature → file:line.
+  - A live Sepolia test that shows the ENS refusal.
+  - The README's ENS and AI-use sections.
+  - The ENS half of `docs/PRIZES.md`.
+- [ ] **B10. Video script** (§7). Rehearse it with A playing the judge.
+
 ### Done when
+The whole demo script (§7) can be clicked through on the hosted URL in a private window, with no terminal. Every ENS read is live.
+
 ### Fallbacks (decide at S1)
--
+- **Check 5 fails:** the window's clock becomes the Hedera schedule's expiry, and the agent removes the case records from its own name at close. ENS still carries every identity, refusal and payout address. Say so in the README.
+- **The judge's rulings are weak on messy objections:** switch to `claude-opus-5-5` for rulings, and give the judge a fixed list of evidence it may cite.
 
-## 5. Person C: <area>
-**Goal:** a judge understands the whole product in 3 minutes from the screen alone.
-### Tasks
-- [ ] C1. Scaffold, then build every page against mocks
-- [ ] C2.
-### Done when
-The whole demo script (§7) can be clicked through on the deployed URL, with no terminal.
+## 5. Timeline and sync points
 
-## 6. Timeline and sync points
+T0 = Thu Dec 3, 22:30 IST. **Sleep is planned, not stolen**: both of us sleep in the same blocks so sync points have both people.
 
-Fill in clock times once the hacking start is announced. T0 = hacking starts.
-Leave slack in the schedule: the Surety team ran about 5 hours behind at the deploy checkpoint and still shipped.
+Past teams ran late: Surety was about 5 hours behind at its deploy checkpoint and still shipped. S3 is set 27 hours before the deadline for that reason.
 
-| Sync | When | Clock (IST) | Gate |
+| Sync | Clock (IST) | T0+ | Gate |
 |---|---|---|---|
-| Step 0 | T0 → T0+1h | | Repo, CLAUDE.md, folders, agents, interfaces pasted in, README skeleton |
-| **S0** | T0+1h | | **Interfaces locked. Everyone starts.** |
-| **S1** | T0+4h | | Go/no-go on the riskiest sponsor integration. Pick fallbacks now. |
-<!-- TODO(human): rows S2–S5 for a 72-hour async event (old 36h values: S2 T0+10h deploy, S3 T0+18h end-to-end, S4 T0+24h freeze, S5 T0+31h video). -->
-| **S2** | T0+?h | | Everything deployed to testnet; real addresses and ABIs shared |
-| **S3** | T0+?h | | End-to-end flow works on testnet. After this, fix only blockers. |
-| **S4** | T0+?h | | Feature freeze. README draft done. |
-| **S5** | T0+?h | | Rehearse the demo 3 times, record the video, run `/prize-check` |
-| **Submit** | Deadline − 1h | | Submitted, with a 1-hour buffer |
+| Step 0 | Fri 03:00 → 04:30 | 4.5h | Repo scaffolded (Scaffold HBAR), interfaces pasted from PRD §8, accounts created and funded, `.env.example` written |
+| **S0** | **Fri 04:30** | 6h | **Interfaces locked.** Sleep Fri 04:30 → 10:30 |
+| **S1** | **Fri 17:00** | 18.5h | **Go/no-go on checks 1–5.** Any check not passed takes its fallback now |
+| Feedback | Fri 23:30 → Sat 01:30 | 25h | ETHGlobal project feedback session: pitch the one line, ask the 3 questions in §9 |
+| **S2** | **Sat 03:00** | 28.5h | `Docket.sol` deployed and verified; USDX, pool and topics live; a case opens on Sepolia from code; one real objection ruled. Real IDs in `deployments/testnet.json`. Sleep Sat 03:00 → 09:00 |
+| **S3** | **Sat 19:00** | 44.5h | **The hero runs end to end on testnet + Sepolia, hosted.** Mocks removed. After this, fix only blockers |
+| **S4** | **Sun 03:00** | 52.5h | **Feature freeze.** README, `docs/DECISIONS.md` and `docs/PRIZES.md` drafted. Sleep Sun 03:00 → 09:00 |
+| **S5** | **Sun 16:00** | 65.5h | Demo rehearsed 3 times, video recorded, `/prize-check` all green, repo made public |
+| **Submit** | **Sun 21:30** | 71h | Submitted, with a 1-hour buffer |
 
-**If S3 slips:** drop the stretch items in reverse priority order. Everything in the demo script must still work.
+| Block (IST) | Person A | Person B |
+|---|---|---|
+| Fri 10:30 → 17:00 | A1, A2, A3, then start A4 | B1, then B2 against mocks |
+| Fri 17:00 → Sat 03:00 | A4, A5, A6 | B3, B4, B5; B7 page against fixtures |
+| Sat 09:00 → 19:00 | A7, A8, A9, A10 | B6, B7 wired to the real agent, B8 |
+| Sat 19:00 → Sun 03:00 | Stretch only if S3 passed; otherwise blockers | Same |
+| Sun 09:00 → 16:00 | A11, the README proof table | B9, B10; record the video together |
+| Sun 16:00 → 21:30 | Buffer, check links in a private window, submit | Buffer, submission form, AI-attribution note |
 
-## 7. Demo script (3 min): the acceptance test
+**If S3 slips,** cut in this order:
+1. Stretch items, in reverse priority order (PRD §11).
+2. Everyday mode, so the demo is crisis only.
+3. Replays, keeping the live verdict.
+4. Checkpoints 2–3 become one passing checkpoint.
+
+**Never cut:**
+- The trial window.
+- One true objection that changes the plan and gets paid.
+- One checkpoint refusing on HashScan.
+- The ENS refusal.
+- The hosted demo page (ENS requires a live demo).
+- The HCS log.
+
+## 6. Lessons from past winners, and where they show up here
+
+From the kit: `research/past-winners.md`, `research/surety-process.md`, `research/mumbai-2026/*`, `research/agentic-markets-hedera-workshop.md`.
+
+| Lesson | Where in this plan |
+|---|---|
+| Spike the riskiest sponsor integration first, with the fallback written down (Surety) | A1–A4 and B1 come first, each with a time limit; fallbacks in §3–4; go/no-go at S1 |
+| Lock interfaces, build against mocks, remove the mocks at a set time (Surety) | §2; mocks removed at S3 |
+| Every Mumbai ENS winner showed something refused; places rose with how central ENS was | ENS refusal is in "never cut"; ENS is the clock, the identity and the payout address |
+| ENS requires a live demo link, and judging is async | A10 keeps the agent hosted through Dec 10; B7 is the hosted page |
+| Hedera's judges want novelty, not a port or a reskin | The hero (paid objection → on-chain refusal) matches no winner in the kit's files; Faultline's challenge window is the closest (`Docket.md`) |
+| A README table mirroring the prize text line by line, including "not built" rows (AutoVoyage, zk-seal) | A11 and B9; `docs/PRIZES.md`; `/prize-check` at every sync |
+| HashScan links for every claim; "real vs simulated" stated (Carpool, Faultline) | A11; rule 6 in PRD §9 |
+| Talk to sponsor judges during the event and change the project after (ENS Drive pitched 3 times) | The Fri 23:30 feedback session, plus Hedera and ENS Discord |
+| Small commits; judges check history; 2-person teams worked in two lanes (Baton, zk-seal) | §8; `/commit-small` |
+| Verified SDK patterns and an error → fix log in `CLAUDE.md` (Alpha Dawg, ENS Drive) | Every check's result goes into `CLAUDE.md` the same hour |
+
+## 7. Demo script (target 3:30): the acceptance test
+
+**Event rules for the video:**
+- 2–4 minutes, at least 720p, in our own voices.
+- No speed-up, no AI voiceover, and no music with captions instead of talking.
+- Hedera allows up to 5 min, so 2–4 satisfies both.
 
 | Time | What the judge sees | Sponsor | Requirement it proves (`docs/PRIZES.md`) |
 |---|---|---|---|
-| 0:00–0:25 | Problem, in one line | | |
-| | | | |
-| | Failure path shown working (denied / held / reverted) | | |
-| 2:35–3:00 | Proof (tx links, audit trail) and a one-line business model | | |
+| 0:00–0:20 | Problem in one line: two Hedera tokens both called "USD Coin", at $0.999 and $0.467, live from mainnet. A price rule buys the wrong one | Hedera | Reacts to live data |
+| 0:20–0:40 | Everyday: `case-0041.docket.eth` opens; "400 HBAR moves pool 91 about 5%" is upheld; the trade is cut to 150; the swap fires on HashScan | Hedera, ENS | DeFi action executed; names resolve |
+| 0:40–1:00 | Crisis: USDX unbacked mint, attacker frozen; the agent's 3-checkpoint plan; `case-0042.docket.eth` opens with a 10-min expiry | Hedera, ENS | Decision with reasons; ENS as the clock |
+| 1:00–1:30 | From the hosted page, a guest files "0.0.B isn't frozen". The agent checks the mirror node, upholds it, rewrites checkpoint 1, and pays 2 + 3 HBAR | ENS, Hedera | Identity and payment by name; live demo; smart decision |
+| 1:30–1:50 | Refusals: `spam-bot.eth` is rejected and its fee kept; `anon.eth`'s unlisted account is refused unread | ENS, Hedera | Denied path |
+| 1:50–2:20 | Checkpoint 1 fires: `CheckpointFailed(NOT_FROZEN)` on HashScan. "The old plan would have bought here at $0.64" | Hedera | Guardrails; on-chain enforcement |
+| 2:20–2:45 | The issuer wipes; the rescheduled checkpoints pass and buy at about $0.43 with a minimum output | Hedera | DeFi action executed |
+| 2:45–3:10 | Replays: USR and USDC[hts], price rule vs. Docket | Hedera | How smart the decisions are |
+| 3:10–3:30 | Proof: HCS log, HashScan, Sepolia names, "file one yourself" link, what's staged and labelled, who it's for | Both | Evidence; real vs. simulated |
 
 ## 8. Working agreements
-- **Git:** one branch per person, small commits, merge to `main` at every sync point. Judges check history, so no giant commits (`/commit-small`).
-- **Ownership:** touch only your own files. Shared files change only at sync points.
-- **Tests:** nothing is done until its tests pass. `main` stays green.
-- **Secrets:** only in `.env` (git-ignored). Each folder has a `.env.example` listing variable names only.
+- **Git:** branches `a/<area>` and `b/<area>`, small commits, merge to `main` at every sync point. Judges check history and large single commits can be disqualified, so use `/commit-small`. The repo must be **public** by submission (it's private now).
+- **Ownership:** touch only your own folders (§0). Shared files change only at sync points.
+- **Tests:** nothing is done until its tests pass, and `main` stays green. A tests every failure code; B tests the tighten-only guard and the ENS refusal.
+- **Secrets:** only in `.env` (git-ignored); `.env.example` lists variable names only. Share testnet keys directly with each other, never in git. The gitleaks pre-commit hook is on.
+- **Staged things are labelled** in code, in the UI and in the README: USDX, attacker, issuer, bots and guests.
 - **Blocked for more than 30 minutes?** Say so in the team chat and take the fallback.
-- **Claude Code:** each person runs their own session with their subagent. Everyone uses the same `CLAUDE.md` from `main`.
-- **Sync points:** run `/sync`.
+- **Claude Code:** each of us runs our own session with our subagents, from the same `CLAUDE.md` on `main`. Keep the Co-Authored-By trailers; the event requires AI attribution, and specs, prompts and plans stay committed.
+- **Sync points:** run `/sync`, then `/prize-check`.
 
 ## 9. Open items to confirm at S0
-- [ ] Who is A / B / C?
-- [ ] Sponsor sandbox credentials obtained?
-- [ ] Testnet funds in every wallet (deployer, agent, signer)?
-- [ ] Deployment target for the backend and frontend?
+- [ ] Who is A and who is B?
+- [ ] Track confirmed as From Scratch on the Hacker Dashboard?
+- [ ] Testnet HBAR in every account (about 12), and Sepolia ETH in the ENS wallet?
+- [ ] Is `docket.eth` free on Sepolia ENSv2? (Mainnet is unchecked; registering there is stretch 7.)
+- [ ] Claude API key with enough credit for the whole event plus judging week?
+- [ ] Hosting: Vercel for `web/`, and an always-on host for `agent/`?
+- [ ] Scaffold HBAR layout vs. the folder names in §0?
+- [ ] **Ask Hedera** (Discord, and at the Fri 23:30 session): does a swap run by a HIP-1215 call the agent scheduled count as "the agent executes a DeFi action"?
+- [ ] **Ask ENS** (same session): is ENS central enough here, given an HCS message could also announce a case? Does Sepolia vs. mainnet change placing?
+- [ ] **Ask both:** can a judge reviewing async use the guest objection, or do they prefer a recorded walkthrough plus the live page?

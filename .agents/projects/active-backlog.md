@@ -4,7 +4,7 @@
 
 | Task | Priority | Status |
 |---|---|---|
-| Fill in docs/PRD.md, docs/TEAM_PLAN.md and docs/PRIZES.md (all still blank templates) | High | Open |
+| Fill in docs/PRIZES.md: copy the Hedera and ENS track text exactly from the prizes page (PRD and TEAM_PLAN filled Dec 4) | High | Open |
 | Fill in CLAUDE.md placeholders: one-sentence summary, stack, ownership, rules 1 and 4 | High | Open |
 | Write hard invariant 1 in .agents/context/stack-and-rules.md | High | Open |
 | Choose the stack, then record it in CLAUDE.md and stack-and-rules.md | High | Open |

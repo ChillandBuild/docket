@@ -24,8 +24,8 @@ What exists today (2026-12-04). No product folders yet.
 | Path | What it is |
 |---|---|
 | CLAUDE.md | Always-loaded project memory and the routing table into this folder |
-| `docs/PRD.md` | The spec. Still a blank template |
-| `docs/TEAM_PLAN.md` | Team split and timeline. Still a blank template |
+| `docs/PRD.md` | The spec (filled Dec 4): flows, architecture, locked interfaces, rules, scope |
+| `docs/TEAM_PLAN.md` | Two-person split, sync points in IST, fallbacks, demo script (filled Dec 4) |
 | `docs/PRIZES.md` | Prize requirements to meet. Still a blank template |
 | `docs/PROGRESS.md`, `docs/FEEDBACK.md` | Progress log and feedback notes |
 | `.claude/agents/` | Five subagents, one per work area |
