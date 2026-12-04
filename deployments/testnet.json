@@ -1,0 +1,134 @@
+{
+  "network": "hedera-testnet",
+  "chainId": 296,
+  "updated": "2026-12-04",
+  "note": "A writes, B reads. Proof links in docs/refs.md. Values in the EVM are tinybars; the JSON-RPC relay takes weibars (tinybar x 1e10).",
+  "docket": {
+    "id": "0.0.11726732",
+    "evm": "0xad351ef140e32f5cb91eddf27945aae2c7516d0e",
+    "deployTx": "0xacbc702f57173c7b4e5f0b7fb78c14cd26ee61ccc60f36131e7fc20481699bb6",
+    "owner": "0x10cBB88E3eFBafaB3C147FeE3C964F71c92d6960",
+    "agent": "0x454fde561e0f08d07e318fa1820f797443096699",
+    "fireGas": 600000,
+    "fundedHbar": 30,
+    "status": "agent = the agent account; verify on Sourcify before S2",
+    "previous": "0.0.11726227"
+  },
+  "usdx": {
+    "id": "0.0.11726428",
+    "evm": "0x0000000000000000000000000000000000b2ee5c",
+    "decimals": 6,
+    "staged": true
+  },
+  "saucerswapV1": {
+    "router": {
+      "id": "0.0.19264",
+      "evm": "0x0000000000000000000000000000000000004b40"
+    },
+    "factory": {
+      "id": "0.0.9959",
+      "evm": "0x00000000000000000000000000000000000026e7"
+    },
+    "whbar": {
+      "id": "0.0.15058",
+      "evm": "0x0000000000000000000000000000000000003ad2"
+    },
+    "pairUsdxWhbar": {
+      "id": "0.0.11726432",
+      "evm": "0x5cdb16A59002A3787e91d637B51c287eA27a0bbE"
+    }
+  },
+  "topics": {
+    "objections": {
+      "id": "0.0.11725822",
+      "feeHbar": 2,
+      "status": "check-4 topic: collector 0.0.11725816 is a single key, not yet the 2-of-2. Replace at A1."
+    },
+    "log": {
+      "id": "0.0.11726225"
+    }
+  },
+  "accounts": {
+    "operator": {
+      "id": "0.0.11712196",
+      "evm": "0x10cBB88E3eFBafaB3C147FeE3C964F71c92d6960",
+      "role": "treasury, USDX issuer stand-in"
+    },
+    "frozenTestAccount": {
+      "id": "0.0.11725851",
+      "evm": "0x0000000000000000000000000000000000b2ec1b",
+      "role": "STAGED: frozen for USDX by check 2"
+    },
+    "agent": {
+      "id": "0.0.11726214",
+      "evm": "0x454fde561e0f08d07e318fa1820f797443096699",
+      "role": "agent: the only account that opens and cancels Docket plans; pays openPlan gas"
+    },
+    "issuer": {
+      "id": "0.0.11726216",
+      "evm": "0x07fd84eb45abb492861093e5b0ead3d463518166",
+      "role": "STAGED: USDX issuer (freeze, wipe, supply keys move here)"
+    },
+    "attackerA": {
+      "id": "0.0.11726217",
+      "evm": "0xb2a0abacf0ba8fde7c1852560cab812aa7449325",
+      "role": "STAGED: attacker 0.0.A (mints and sells)"
+    },
+    "attackerB": {
+      "id": "0.0.11726218",
+      "evm": "0xcf4ecec9abf1ac361d5a273a47128e17f63bfd53",
+      "role": "STAGED: attacker's second account 0.0.B"
+    },
+    "bot1": {
+      "id": "0.0.11726219",
+      "evm": "0x8b0e9dd6d252893048986a5098f4b557220882d3",
+      "role": "STAGED: objector bot (kavya-bot)"
+    },
+    "bot2": {
+      "id": "0.0.11726220",
+      "evm": "0x713bb421e7fb521ab053f91ed5fd59b323a204b1",
+      "role": "STAGED: objector bot (spam-bot)"
+    },
+    "bot3": {
+      "id": "0.0.11726221",
+      "evm": "0x03d7039ab94fb02620fac4f95fe7fa1b049c2722",
+      "role": "STAGED: objector bot (anon, unlisted payer)"
+    },
+    "guest1": {
+      "id": "0.0.11726222",
+      "evm": "0x6bab2717bfbbcd8d3fe4f4f86ac8e19bbb955126",
+      "role": "guest account a judge objects with from the demo page"
+    },
+    "guest2": {
+      "id": "0.0.11726223",
+      "evm": "0x595b6ef5d568aac363a9617cb8b6818ecce183a2",
+      "role": "guest account a judge objects with from the demo page"
+    },
+    "guest3": {
+      "id": "0.0.11726224",
+      "evm": "0x85777a47bc8bab79a93d69438195c4cd449ed41b",
+      "role": "guest account a judge objects with from the demo page"
+    }
+  },
+  "previous": [
+    {
+      "replacedAt": "2026-12-04T09:38:13.413Z",
+      "usdx": {
+        "id": "0.0.11725840",
+        "evm": "0x0000000000000000000000000000000000b2ec10",
+        "decimals": 6,
+        "staged": true
+      },
+      "pairUsdxWhbar": {
+        "id": "0.0.11725843",
+        "evm": "0xC743c34e2F8B941B18D049ae756bf050dE2B178c"
+      }
+    }
+  ],
+  "scenario": {
+    "scale": 0.000001,
+    "startSupply": "10000000",
+    "poolSeedUsdx": "3703686",
+    "stagedAt": "2026-12-04T09:38:13.413Z"
+  }
+}

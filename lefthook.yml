@@ -10,5 +10,7 @@ pre-push:
   jobs:
     - name: full-check
       # Contracts must build and pass tests before anything reaches GitHub.
-      # Add the agent's tests here once packages/agent exists.
       run: cd packages/foundry && forge build && forge test
+    - name: agent-check
+      # Typecheck and unit tests of packages/agent (fixtures only; live tests need LIVE=1).
+      run: cd packages/agent && npx tsc --noEmit && npx vitest run

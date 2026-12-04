@@ -38,10 +38,10 @@ Sync points (IST): Step 0 Fri 03:00→04:30 · S0 Fri 04:30 interfaces locked ·
 
 | # | Check (time limit) | Owner | Script | Status | Fallback if it fails |
 |---|---|---|---|---|---|
-| 1 | Contract books its own HIP-1215 call 60 s ahead; it fires on its own; record msg.sender, gas, HashScan view (≤3 h) | A | spikes/check1-hip1215.mjs + spikes/check1/ | not run (compiles Dec 4) | HIP-423 SDK scheduled tx that calls `fire`; the contract still checks every condition |
-| 2 | Inside that call: isFrozen, getTokenKey via 0x167, totalSupply via the token's ERC-20; swap via SaucerSwap router with min output (≤4 h, after 1 and 3) | A | not written | not run | Contract checks and emits "passed"; agent swaps right after (weaker, README says so) |
-| 3 | USDX with freeze, wipe, supply keys + seeded SaucerSwap pool; does pool creation cost a fee? (≤3 h) | A | not written | not run | Our own minimal constant-product pool, labelled, behind the same swap call |
-| 4 | HIP-991 topic: 2 HBAR fee to the fee collector, agent key fee-exempt; a bot posts and the fee lands (≤2 h) | A | spikes/check4-hip991.mjs (incl. fee-exempt agent G) | not run | Plain HCS topic + separate 2 HBAR transfer whose memo names the message |
+| 1 | Contract books its own HIP-1215 call 60 s ahead; it fires on its own; record msg.sender, gas, HashScan view (≤3 h) | A | spikes/check1-hip1215.mjs + spikes/check1/ | passed Dec 4 (refs.md): msg.sender at fire = the contract | HIP-423 SDK scheduled tx that calls `fire`; the contract still checks every condition |
+| 2 | Inside that call: isFrozen, getTokenKey via 0x167, totalSupply via the token's ERC-20; swap via SaucerSwap router with min output (≤4 h, after 1 and 3) | A | spikes/check2-scheduled-swap.mjs + spikes/check2/ | passed Dec 4 (refs.md) | Contract checks and emits "passed"; agent swaps right after (weaker, README says so) |
+| 3 | USDX with freeze, wipe, supply keys + seeded SaucerSwap pool; does pool creation cost a fee? (≤3 h) | A | spikes/check3-usdx-pool.mjs | passed Dec 4 (refs.md): V1 pool fee $2 on testnet | Our own minimal constant-product pool, labelled, behind the same swap call |
+| 4 | HIP-991 topic: 2 HBAR fee to the fee collector, agent key fee-exempt; a bot posts and the fee lands (≤2 h) | A | spikes/check4-hip991.mjs (incl. fee-exempt agent G) | passed Dec 4 (refs.md) | Plain HCS topic + separate 2 HBAR transfer whose memo names the message |
 | 5 | Official ENSv2 Sepolia: docket.eth gets its own registry; 10-min subname read back via Universal Resolver; objector name → Hedera account (≤3 h) | B | spikes/check5-register-parent.mjs + spikes/check5-ensv2.mjs (parseHederaAccount TODO) | not run | Hedera schedule expiry is the clock; ENS keeps identity, refusal, payout address |
 
 Status: not run / passed (date + link in refs.md) / failed (date + error) / fallback chosen (date).
@@ -56,6 +56,9 @@ If S3 slips, cut in order: 1) stretch items (PRD §11) 2) everyday mode 3) repla
 | HTS system contract | 0x0000000000000000000000000000000000000167 | [hiero-contracts HederaTokenService.sol] |
 | Schedule Service (HIP-1215) | 0x000000000000000000000000000000000000016b | [hiero-contracts HederaScheduleService.sol; bond-coupons template] |
 | SaucerSwap V2 SwapRouter (testnet) | 0.0.1414040 | [IDEA.md; docs.saucerswap.finance contract-deployments] |
+| SaucerSwap V1 RouterV3 (testnet) | 0.0.19264 = 0x0000000000000000000000000000000000004b40 | [docs.saucerswap.finance/developers/contracts; router.factory() and router.whbar() read on-chain Dec 4; used in check 3] |
+| SaucerSwap V1 Factory (testnet) | 0.0.9959 = 0x00000000000000000000000000000000000026e7 | [same; pairCreateFee() = 2e10 tinycents ($2) Dec 4] |
+| WHBAR token (testnet; first hop of V1 HBAR paths) | 0.0.15058 = 0x0000000000000000000000000000000000003ad2 | [same; router.whbar() returns it] |
 | SaucerSwap pool 91 USDC/HBAR (testnet) | pool id 91 | [IDEA.md; test-api.saucerswap.finance/v2/pools, Dec 3] |
 | Mirror node, testnet | https://testnet.mirrornode.hedera.com/api/v1 | [rw-checks; IDEA.md live queries] |
 | Mainnet native USDC / bridged USDC[hts] (read only) | 0.0.456858 / 0.0.1055459 | [IDEA.md, mainnet mirror node Dec 3] |
@@ -86,18 +89,24 @@ If S3 slips, cut in order: 1) stretch items (PRD §11) 2) everyday mode 3) repla
 - Testnet fork tests (Dec 4): `cd packages/foundry && forge test --fork-url https://testnet.hashio.io/api --chain-id 296 --ffi`. All 6 sample tests pass, including the 3 `HtsTokenCreator` HTS tests that plain `forge test` skips.
 | Call | Signature | Source | Ran on testnet? |
 |---|---|---|---|
-| Paid topic create | `new TopicCreateTransaction().setFeeScheduleKey(k).setCustomFees([CustomFixedFee])` | @hiero-ledger/sdk 2.91.0 .d.ts; docs.hedera.com consensus-service/create-a-topic | no |
-| Fee-exempt keys (at topic create) | `.setFeeExemptKeys([PublicKey])`, read back via `TopicInfoQuery` → `feeExemptKeys` | @hiero-ledger/sdk 2.91.0 .d.ts (offline byte round-trip, Dec 4); HIP-991 | no |
-| Paid message submit | `.setCustomFeeLimits([new CustomFeeLimit({ accountId, fees:[CustomFixedFee] })])` | @hiero-ledger/sdk 2.91.0 .d.ts | no |
-| HIP-1215 schedule | `scheduleCall(address to, uint256 expirySecond, uint256 gasLimit, uint64 value, bytes callData) returns (int64 responseCode, address scheduleAddress)` | docs.hedera.com/evm/hedera-services/system-contracts/schedule-service.md; hiero-contracts IHRC1215.sol | no |
-| HIP-1215 capacity | `hasScheduleCapacity(uint256 expirySecond, uint256 gasLimit) view returns (bool)`; if false, `expiry++` and retry (≤10) | same; bond-coupons CouponBond.sol | no |
+| Paid topic create | `new TopicCreateTransaction().setFeeScheduleKey(k).setCustomFees([CustomFixedFee])` | @hiero-ledger/sdk 2.91.0 .d.ts; docs.hedera.com consensus-service/create-a-topic | yes (check 4, Dec 4) |
+| Fee-exempt keys (at topic create) | `.setFeeExemptKeys([PublicKey])`, read back via `TopicInfoQuery` → `feeExemptKeys` | @hiero-ledger/sdk 2.91.0 .d.ts (offline byte round-trip, Dec 4); HIP-991 | yes (check 4, Dec 4) |
+| Paid message submit | `.setCustomFeeLimits([new CustomFeeLimit({ accountId, fees:[CustomFixedFee] })])` | @hiero-ledger/sdk 2.91.0 .d.ts | yes (check 4, Dec 4) |
+| HIP-1215 schedule | `scheduleCall(address to, uint256 expirySecond, uint256 gasLimit, uint64 value, bytes callData) returns (int64 responseCode, address scheduleAddress)` | docs.hedera.com/evm/hedera-services/system-contracts/schedule-service.md; hiero-contracts IHRC1215.sol | yes (checks 1 and 2, Dec 4) |
+| HIP-1215 capacity | `hasScheduleCapacity(uint256 expirySecond, uint256 gasLimit) view returns (bool)`; if false, `expiry++` and retry (≤10) | same; bond-coupons CouponBond.sol | yes (checks 1 and 2, Dec 4) |
 | HIP-1215 cancel | `deleteSchedule(address scheduleAddress) returns (int64)` | same | no |
+| HTS reads inside a scheduled call | `isFrozen(address token, address account) returns (int64, bool)`, `getTokenKey(address token, uint keyType) returns (int64, KeyValue)` on 0x167 (keyType 4 freeze, 8 wipe, 16 supply); `IERC20(token).totalSupply()` | hiero-contracts token-service/IHederaTokenService.sol (vendored in spikes/check2/src) | yes (check 2, Dec 4) |
+| V1 swap from a contract | `swapExactETHForTokens{value: tinybars}(minOut, [WHBAR, token], to, deadline)`; inside the EVM HBAR values are tinybars; contract must `associateToken(address(this), token)` first | docs.saucerswap.finance v1 swap; spikes/check2/src/Check2.sol | yes (check 2, Dec 4) |
+| Scheduled-call guard | at fire time `msg.sender == address(this)` | spikes/check1 + check2 results | yes (checks 1 and 2, Dec 4) |
 Only rows with "yes" count as proven.
 
 ## Error → fix log (facts learned the hard way)
 | Error / symptom | Cause | Fix |
 |---|---|---|
-| | | |
+| `INSUFFICIENT_TX_FEE` on TopicCreateTransaction with custom fees | a fee topic costs ~$2 (~40 testnet HBAR) to create; SDK default max fee is too low | `.setMaxTransactionFee(new Hbar(60))` |
+| `INSUFFICIENT_PAYER_BALANCE` / `INSUFFICIENT_TX_FEE` posting to a fee topic | each message to a topic with custom fees costs ~1.01 HBAR network fee (vs ~0.0001 on a plain topic), and the payer must hold the max fee offered | fund posters with >1.1 HBAR; keep the agent's HCS log on a FREE topic |
+| SaucerSwap V1 `addLiquidityETHNewPool` reverts "Safe multiple associations failed!" | out of gas: docs' 3.2M is too low; the pair's HTS association hit INSUFFICIENT_GAS | gas limit 8M (6.78M used, Dec 4) |
+| Hashio `eth_call` right after a write returns old state | the relay serves eth_call from the mirror node, a few seconds behind | poll the read until it changes |
 
 ## Decided: do not revisit
 - Sponsors: Hedera Smartest DeFi + ENS only (depth beats breadth; see PRD §10).
