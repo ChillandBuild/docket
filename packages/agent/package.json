@@ -17,7 +17,8 @@
     "tx:hero-onchain": "tsx scripts/hero-onchain.ts",
     "scenario:status": "tsx scripts/scenario.ts status",
     "health": "tsx scripts/health.ts",
-    "tx:topup-agent": "tsx scripts/topup-agent.ts"
+    "tx:topup-agent": "tsx scripts/topup-agent.ts",
+    "tx:objection-e2e": "tsx scripts/objection-e2e.ts"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",
