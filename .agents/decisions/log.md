@@ -19,3 +19,5 @@ None yet. No database and no deployed contracts.
 | 2026-12-04 | Hedera Harness not installed | It builds whole features on its own branches, which clashes with the A/B split and is hard to attribute | Installing it for spec-driven feature runs |
 | 2026-12-04 | Person A is Solai | Owner's choice | |
 | 2026-12-04 | Private GitHub remote ChillandBuild/docket; made public at submission (S5) | Two people need one shared history, and judges read the commits | Staying local only |
+| 2026-12-04 | B added the fee-exempt agent case (account G) to A's check4-hip991.mjs | Owner approved the cross-lane edit; the agent key's exemption is a PRD rule and was untested. G is not the topic owner and posts with no fee cap, so a failed exemption shows up as a charge | Leaving it for A to add after S1 |
+| 2026-12-04 | Hedera docs MCP enabled for the project (`enabledMcpjsonServers` in .claude/settings.json) | Agents read current Hedera docs instead of memory (rule 9) | WebFetch of docs.hedera.com only |

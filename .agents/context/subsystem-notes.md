@@ -5,7 +5,7 @@ One section per subsystem. Only the why and the traps that reading the code will
 ## Git hooks (lefthook.yml)
 - Hooks do nothing until `lefthook install` has been run once in that clone. A fresh clone has no hooks.
 - Never copy the hackathon kit's own hook file into this repo. It has a "no-project-code" check that rejects every new .sol, .ts, .js or .py file, and two checks that call the kit's new-project script. Only its secret-scan check was carried over. See [[decisions/log]].
-- The pre-push job runs `forge build && forge test` in packages/foundry, so a push fails if forge is not on PATH or the submodules are not initialised (`git submodule update --init --recursive`). Add the agent's tests once packages/agent exists. See [[projects/active-backlog]].
+- The pre-push job runs `forge build && forge test` in packages/foundry, so a push fails if forge is not on PATH or the submodules are not initialised (`git submodule update --init --recursive`). It also typechecks and runs packages/agent's vitest suite (fixtures only; live tests need LIVE=1). See [[projects/active-backlog]].
 
 ## Session-end health check (scripts/second_brain_close.py)
 - It only reads and reports. It never changes a file.
@@ -16,4 +16,8 @@ One section per subsystem. Only the why and the traps that reading the code will
 
 ## Template leftovers
 - The variable list is `env.example` at the repo root, not `.env.example`: our deny rule `Read(**/.env.*)` would block agents from reading a dotfile name. `packages/foundry/.env.example` is the scaffold's own file and stays.
-- CLAUDE.md and the five docs still carry angle-bracket placeholders from the kit template.
+- README.md's proof table is filled (A's S1 merge). One placeholder is left: the "What AI wrote or helped with" line; fill it before submission.
+
+## Hedera docs MCP
+- Tool names are snake_case: `search_hedera`, `query_docs_filesystem_hedera` (confirmed via tools/list Dec 4). `SearchHedera` does not exist.
+- A newly enabled MCP server connects only in a new Claude Code session.
