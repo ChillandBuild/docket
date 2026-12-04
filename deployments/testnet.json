@@ -1,0 +1,34 @@
+{
+  "network": "hedera-testnet",
+  "chainId": 296,
+  "updated": "2026-12-04",
+  "note": "A writes, B reads. Proof links in docs/refs.md. Values in the EVM are tinybars; the JSON-RPC relay takes weibars (tinybar x 1e10).",
+  "docket": {
+    "id": "0.0.11725987",
+    "evm": "0xdbde34dcfd0d0a5eb67503dbd93ca8df3fe37bc5",
+    "deployTx": "0x93b8859f873916cab66a1cf271314d6347e03f1eac812ecb39eb8dce58d59942",
+    "owner": "0x10cBB88E3eFBafaB3C147FeE3C964F71c92d6960",
+    "agent": "0x10cBB88E3eFBafaB3C147FeE3C964F71c92d6960",
+    "fireGas": 600000,
+    "status": "DEV deployment: agent is the operator; not yet verified on Sourcify. Redeploy (or setAgent) with the agent account at S2."
+  },
+  "usdx": { "id": "0.0.11725840", "evm": "0x0000000000000000000000000000000000b2ec10", "decimals": 6, "staged": true },
+  "saucerswapV1": {
+    "router": { "id": "0.0.19264", "evm": "0x0000000000000000000000000000000000004b40" },
+    "factory": { "id": "0.0.9959", "evm": "0x00000000000000000000000000000000000026e7" },
+    "whbar": { "id": "0.0.15058", "evm": "0x0000000000000000000000000000000000003ad2" },
+    "pairUsdxWhbar": { "id": "0.0.11725843", "evm": "0xC743c34e2F8B941B18D049ae756bf050dE2B178c" }
+  },
+  "topics": {
+    "objections": {
+      "id": "0.0.11725822",
+      "feeHbar": 2,
+      "status": "check-4 topic: collector 0.0.11725816 is a single key, not yet the 2-of-2. Replace at A1."
+    },
+    "log": null
+  },
+  "accounts": {
+    "operator": { "id": "0.0.11712196", "evm": "0x10cBB88E3eFBafaB3C147FeE3C964F71c92d6960", "role": "treasury, USDX issuer stand-in" },
+    "frozenTestAccount": { "id": "0.0.11725851", "evm": "0x0000000000000000000000000000000000b2ec1b", "role": "STAGED: frozen for USDX by check 2" }
+  }
+}

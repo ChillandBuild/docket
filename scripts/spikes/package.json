@@ -11,7 +11,9 @@
     "tx:check3": "node check3-usdx-pool.mjs",
     "tx:check4": "node check4-hip991.mjs",
     "tx:check5-parent": "node check5-register-parent.mjs",
-    "tx:check5": "node check5-ensv2.mjs"
+    "tx:check5": "node check5-ensv2.mjs",
+    "build:docket": "cd ../../packages/foundry && forge build",
+    "tx:docket": "node docket-testnet.mjs"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",

@@ -14,6 +14,7 @@ Addresses other people deployed and that are verified also appear in CLAUDE.md "
 | Paid objection topic (check 4; 2 HBAR → collector 0.0.11725816; agent G 0.0.11725818 exempt) | Hedera testnet | 0.0.11725822 | spikes/check4 | https://hashscan.io/testnet/topic/0.0.11725822 | 2026-12-04 |
 | Check1 contract | Hedera testnet | 0x02cc300d81e40805a3e91f34c75f552ecece092a | spikes/check1 | https://hashscan.io/testnet/contract/0x02cc300d81e40805a3e91f34c75f552ecece092a | 2026-12-04 |
 | Check2 contract | Hedera testnet | 0x0534618728315c6fc2d107565613b87f768ab366 | spikes/check2 | https://hashscan.io/testnet/contract/0x0534618728315c6fc2d107565613b87f768ab366 | 2026-12-04 |
+| Docket.sol (DEV deployment, agent = operator, not yet Sourcify-verified) | Hedera testnet | 0.0.11725987 (0xdbde34dcfd0d0a5eb67503dbd93ca8df3fe37bc5) | spikes/docket-testnet.mjs | https://hashscan.io/testnet/contract/0xdbde34dcfd0d0a5eb67503dbd93ca8df3fe37bc5 | 2026-12-04 |
 
 ## Gate check runs
 | Check | Run date | Result | Proof link | Notes |
@@ -23,6 +24,7 @@ Addresses other people deployed and that are verified also appear in CLAUDE.md "
 | 1 HIP-1215 self-scheduled call | 2026-12-04 | PASS | fired https://hashscan.io/testnet/transaction/1796374189.044022500 | msg.sender at fire = the contract itself. Fired call used 44,912 gas (limit 2M); arm() with scheduleCall ~1.5M gas. HashScan shows the fired call as a normal contract call |
 | 3 USDX + pool | 2026-12-04 | PASS | pool https://hashscan.io/testnet/transaction/0x01a1605e1616a828dd26a646c3635a4abb66717da079f2bc436675db4d478e41 · fair swap https://hashscan.io/testnet/transaction/0xcaf88e034b8c71df3c4c99bcd6fc5c713cc6eeadaaaab109886e539ab748897d · min-out revert https://hashscan.io/testnet/transaction/0x43c4dd10541b5e9aa00e1d5fa6a0326ebf2e1b2ab8a378101a8218f238a3a899 | V1 pool fee on testnet = $2.00 (pairCreateFee 2e10 tinycents ≈ 40.4 HBAR). Pool creation used 6.78M gas (docs say 3.2M: out of gas) |
 | 2 HTS read + swap in scheduled call | 2026-12-04 | PASS | refused (NOT_FROZEN) https://hashscan.io/testnet/transaction/1796374442.058575749 · passed + swap https://hashscan.io/testnet/transaction/1796374515.078894104 | isFrozen/getTokenKey via 0x167 and ERC-20 totalSupply work inside the scheduled call. Refusal used 75,918 gas, check + swap 211,126 gas (limit 3M). msg.sender = the contract |
+| Docket.sol end-to-end | 2026-12-04 | PASS | passed + swap https://hashscan.io/testnet/transaction/1796375206.029037381 · refused SUPPLY_TOO_HIGH https://hashscan.io/testnet/transaction/1796375210.106891208 · cancel https://hashscan.io/testnet/transaction/0xa1bb9f502dff3b93431f0a9f137b09b082876c94779df8578b3064e5aaeed40c | Three one-checkpoint plans fired by Hedera. Pass: 1 HBAR → 0.046099 USDX, 219,974 gas (limit 600k). Code 2: 68,832 gas. Cancelled plan: schedule 0.0.11726000 deleted, never fired. openPlan ≈ 2.52M gas (associate 0.71M + scheduleCall 1.41M); 2.5M limit ran out, 3.5M used |
 
 ## Candidate addresses waiting for verification (DO NOT USE until verified)
 Verified rows move to CLAUDE.md "Pinned addresses" and leave this list. The ENSv2 Sepolia set was verified 2026-12-04 and moved.
