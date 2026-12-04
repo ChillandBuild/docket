@@ -4,7 +4,7 @@ import { decodeEventLog, zeroAddress, encodeAbiParameters, type Hex } from "viem
 import type { LogEntry, Plan } from "../shared/types.js";
 import { docketAbi } from "./abi/Docket.js";
 import { onchainCaseId } from "./caseId.js";
-import { HASHSCAN, agent, deployments, evmWallet, publicClient, sdkClient, toEvm, treasury } from "./config.js";
+import { HASHSCAN, agent, deployments, evmWallet, mirror, publicClient, sdkClient, toEvm, treasury } from "./config.js";
 import type { OpenPlanResult, TxResult } from "./types.js";
 
 /** Measured on testnet: openPlan ≈ 2.52M gas the first time a token is seen (associate 0.71M + scheduleCall 1.41M +
@@ -59,8 +59,30 @@ async function sendDocket(functionName: "openPlan" | "cancelPlan" | "bookCheckpo
   return { hash, receipt };
 }
 
+/** "0.0.x" → the account's real EVM address from the mirror node. For an account with an ECDSA alias this is the
+ *  alias: HTS isFrozen given the long-zero form of an aliased account returns rc 15 INVALID_ACCOUNT_ID (testnet,
+ *  Dec 4), which Docket counts as "not frozen". 0x input is returned as is. */
+export async function accountEvm(idOrEvm: string): Promise<string> {
+  if (idOrEvm.startsWith("0x")) return idOrEvm;
+  const a = await mirror<{ evm_address: string | null }>("testnet", `/accounts/${idOrEvm}`);
+  return a.evm_address ?? toEvm(idOrEvm);
+}
+
+/** Resolves every account in the plan's conditions to its real EVM address (tokens stay long-zero). */
+export async function resolveAccounts(plan: Plan): Promise<Plan> {
+  const c = plan.conditions;
+  return {
+    ...plan,
+    conditions: {
+      ...c,
+      mustBeFrozen: await Promise.all(c.mustBeFrozen.map(accountEvm)),
+      reserveAccount: c.reserveAccount ? await accountEvm(c.reserveAccount) : null,
+    },
+  };
+}
+
 export async function openPlan(plan: Plan, revision = 0): Promise<OpenPlanResult> {
-  const args = toOpenPlanArgs(plan, revision, deployments().saucerswapV1.whbar.evm);
+  const args = toOpenPlanArgs(await resolveAccounts(plan), revision, deployments().saucerswapV1.whbar.evm);
   const onchain = args[0];
   const opened = await sendDocket("openPlan", args, OPEN_GAS);
   const result: OpenPlanResult = {

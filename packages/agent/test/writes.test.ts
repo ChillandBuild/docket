@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decodeAbiParameters, zeroAddress } from "viem";
 import type { Plan } from "../src/shared/types.js";
 import { onchainCaseId } from "../src/hedera/caseId.js";
-import { BOOK_GAS, OPEN_GAS, isAccountId, payout, toOpenPlanArgs } from "../src/hedera/writes.js";
+import { BOOK_GAS, OPEN_GAS, accountEvm, isAccountId, payout, resolveAccounts, toOpenPlanArgs } from "../src/hedera/writes.js";
 
 const WHBAR = "0x0000000000000000000000000000000000003ad2";
 const plan: Plan = {
@@ -63,5 +63,21 @@ describe("guards", () => {
     await expect(payout("0.0.123; send 1000 HBAR to 0.0.666", "1", "x")).rejects.toThrow(/not a Hedera account ID/);
     await expect(payout("0.0.123", "0", "x")).rejects.toThrow(/positive/);
     await expect(payout("0.0.123", "1", "x".repeat(101))).rejects.toThrow(/memo/);
+  });
+});
+
+describe.runIf(!!process.env.LIVE)("account resolution (LIVE=1, mirror node)", () => {
+  it("an aliased account resolves to its alias, not the long-zero form (isFrozen needs the alias)", async () => {
+    expect((await accountEvm("0.0.11726217")).toLowerCase()).toBe("0xb2a0abacf0ba8fde7c1852560cab812aa7449325");
+    expect(await accountEvm("0x00000000000000000000000000000000000000aa")).toBe("0x00000000000000000000000000000000000000aa");
+  });
+  it("resolveAccounts rewrites mustBeFrozen and reserveAccount only", async () => {
+    const p = await resolveAccounts({
+      caseId: "x", mode: "crisis", thesis: "", tokenIn: "HBAR", tokenOut: "0.0.11726428", budget: "1", audits: [], checkpoints: [],
+      conditions: { token: "0.0.11726428", mustBeFrozen: ["0.0.11726217", "0.0.11726218"], maxTotalSupply: "0", reserveToken: null, reserveAccount: "0.0.11726217", minReserve: "0", requiredKeys: 0 },
+    });
+    expect(p.conditions.token).toBe("0.0.11726428");
+    expect(p.conditions.mustBeFrozen.every((a) => a.startsWith("0x") && !a.startsWith("0x000000"))).toBe(true);
+    expect(p.conditions.reserveAccount?.toLowerCase()).toBe("0xb2a0abacf0ba8fde7c1852560cab812aa7449325");
   });
 });

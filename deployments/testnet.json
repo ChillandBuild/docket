@@ -4,15 +4,15 @@
   "updated": "2026-12-04",
   "note": "A writes, B reads. Proof links in docs/refs.md. Values in the EVM are tinybars; the JSON-RPC relay takes weibars (tinybar x 1e10).",
   "docket": {
-    "id": "0.0.11726227",
-    "evm": "0xf2d761ed7137aadc897beaa864f933095120a282",
-    "deployTx": "0xf57c4326c9153663fa91f11a09695efb84530a6ee824a049e556676aebadf326",
+    "id": "0.0.11726732",
+    "evm": "0xad351ef140e32f5cb91eddf27945aae2c7516d0e",
+    "deployTx": "0xacbc702f57173c7b4e5f0b7fb78c14cd26ee61ccc60f36131e7fc20481699bb6",
     "owner": "0x10cBB88E3eFBafaB3C147FeE3C964F71c92d6960",
     "agent": "0x454fde561e0f08d07e318fa1820f797443096699",
     "fireGas": 600000,
     "fundedHbar": 30,
     "status": "agent = the agent account; verify on Sourcify before S2",
-    "previous": "0.0.11725987"
+    "previous": "0.0.11726227"
   },
   "usdx": {
     "id": "0.0.11726428",
@@ -126,7 +126,7 @@
     }
   ],
   "scenario": {
-    "scale": 1e-06,
+    "scale": 0.000001,
     "startSupply": "10000000",
     "poolSeedUsdx": "3703686",
     "stagedAt": "2026-12-04T09:38:13.413Z"
