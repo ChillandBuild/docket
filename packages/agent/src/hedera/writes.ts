@@ -1,8 +1,132 @@
+// Write side of the Hedera module: every function here sends a real testnet transaction.
+import { Hbar, TopicMessageSubmitTransaction, TransferTransaction } from "@hiero-ledger/sdk";
+import { decodeEventLog, zeroAddress, encodeAbiParameters, type Hex } from "viem";
 import type { LogEntry, Plan } from "../shared/types.js";
+import { docketAbi } from "./abi/Docket.js";
+import { onchainCaseId } from "./caseId.js";
+import { HASHSCAN, agent, deployments, evmWallet, publicClient, sdkClient, toEvm, treasury } from "./config.js";
 import type { OpenPlanResult, TxResult } from "./types.js";
 
-const todo = (name: string, slice: number) => () => Promise.reject(new Error(`hedera.${name}: not implemented yet (slice ${slice}); use createMockHedera()`));
-export const logToHcs: (entry: LogEntry) => Promise<TxResult & { seq: number }> = todo("logToHcs", 4);
-export const payout: (accountId: string, tinybars: string, memo: string) => Promise<TxResult> = todo("payout", 4);
-export const openPlan: (plan: Plan, revision?: number) => Promise<OpenPlanResult> = todo("openPlan", 4);
-export const cancelPlan: (caseId: string, revision?: number) => Promise<TxResult> = todo("cancelPlan", 4);
+/** Measured on testnet: openPlan with one checkpoint ≈ 2.52M gas (associate 0.71M + scheduleCall 1.41M + storage);
+ *  each extra checkpoint adds a scheduleCall. Hedera charges at least 80% of the limit, so keep it close. */
+export const OPEN_GAS_FIRST = 3_500_000n;
+export const OPEN_GAS_PER_EXTRA = 1_500_000n;
+export const CANCEL_GAS = 400_000n;
+const MAX_MEMO_BYTES = 100;
+
+export const isAccountId = (s: string) => /^0\.0\.\d+$/.test(s);
+
+/** Plan (shared types) → the arguments of IDocket.openPlan. Pure, so it is unit-tested. */
+export function toOpenPlanArgs(plan: Plan, revision: number, whbar: string) {
+  const c = plan.conditions;
+  const token = toEvm(c.token);
+  const hbarIn = plan.tokenIn.toUpperCase() === "HBAR";
+  const tokenIn = hbarIn ? zeroAddress : toEvm(plan.tokenIn);
+  const route = encodeAbiParameters([{ type: "address[]" }], [[hbarIn ? (whbar as Hex) : tokenIn, token]]);
+  return [
+    onchainCaseId(plan.caseId, revision),
+    {
+      token,
+      mustBeFrozen: c.mustBeFrozen.map(toEvm),
+      maxTotalSupply: BigInt(c.maxTotalSupply),
+      reserveToken: c.reserveToken ? toEvm(c.reserveToken) : zeroAddress,
+      reserveAccount: c.reserveAccount ? toEvm(c.reserveAccount) : zeroAddress,
+      minReserve: BigInt(c.minReserve),
+      requiredKeys: BigInt(c.requiredKeys),
+    },
+    plan.checkpoints.map((cp) => ({ fireAt: BigInt(cp.fireAt), amountIn: BigInt(cp.amountIn), minAmountOut: BigInt(cp.minAmountOut) })),
+    tokenIn,
+    route,
+  ] as const;
+}
+
+export function openGas(checkpoints: number): bigint {
+  return OPEN_GAS_FIRST + OPEN_GAS_PER_EXTRA * BigInt(Math.max(0, checkpoints - 1));
+}
+
+async function sendDocket(functionName: "openPlan" | "cancelPlan", args: readonly unknown[], gas: bigint) {
+  const pub = publicClient();
+  const wallet = evmWallet(agent());
+  const hash = await wallet.writeContract({
+    address: deployments().docket.evm as Hex,
+    abi: docketAbi,
+    functionName,
+    args: args as never,
+    gas,
+    type: "legacy",
+    gasPrice: await pub.getGasPrice(),
+  });
+  const receipt = await pub.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") throw new Error(`Docket.${functionName} reverted: ${HASHSCAN}/transaction/${hash}`);
+  return { hash, receipt };
+}
+
+export async function openPlan(plan: Plan, revision = 0): Promise<OpenPlanResult> {
+  const args = toOpenPlanArgs(plan, revision, deployments().saucerswapV1.whbar.evm);
+  const { hash, receipt } = await sendDocket("openPlan", args, openGas(plan.checkpoints.length));
+  const result: OpenPlanResult = {
+    caseId: plan.caseId, revision, onchainCaseId: args[0], txHash: hash, scheduled: [], scheduleFailed: [],
+    link: `${HASHSCAN}/transaction/${hash}`,
+  };
+  for (const l of receipt.logs) {
+    try {
+      const e = decodeEventLog({ abi: docketAbi, data: l.data, topics: l.topics });
+      if (e.eventName === "PlanScheduled") {
+        result.scheduled.push({ index: e.args.index, scheduleAddress: e.args.scheduleAddress, fireAt: Number(e.args.fireAt) });
+      } else if (e.eventName === "CheckpointFailed" && e.args.code === 6) {
+        result.scheduleFailed.push(e.args.index);
+      }
+    } catch {
+      /* a log from another contract (HTS association) */
+    }
+  }
+  return result;
+}
+
+export async function cancelPlan(caseId: string, revision = 0): Promise<TxResult> {
+  const { hash } = await sendDocket("cancelPlan", [onchainCaseId(caseId, revision)], CANCEL_GAS);
+  return { txId: hash, link: `${HASHSCAN}/transaction/${hash}` };
+}
+
+/** HBAR from the treasury. PRD §9 rule 3 (pay only the account that paid, and only if its ENS name lists it)
+ *  is the caller's check; this function refuses anything that isn't a plain account ID. */
+export async function payout(accountId: string, tinybars: string, memo: string): Promise<TxResult> {
+  if (!isAccountId(accountId)) throw new Error(`payout: not a Hedera account ID: ${accountId}`);
+  const amount = BigInt(tinybars);
+  if (amount <= 0n) throw new Error(`payout: amount must be positive: ${tinybars}`);
+  if (Buffer.byteLength(memo) > MAX_MEMO_BYTES) throw new Error(`payout: memo over ${MAX_MEMO_BYTES} bytes`);
+  const t = treasury();
+  const client = sdkClient(t);
+  try {
+    const tx = await new TransferTransaction()
+      .addHbarTransfer(t.id, Hbar.fromTinybars((-amount).toString()))
+      .addHbarTransfer(accountId, Hbar.fromTinybars(amount.toString()))
+      .setTransactionMemo(memo)
+      .execute(client);
+    await tx.getReceipt(client);
+    const txId = tx.transactionId.toString();
+    return { txId, link: `${HASHSCAN}/transaction/${txId}` };
+  } finally {
+    client.close();
+  }
+}
+
+/** One JSON message per entry on the free log topic (never the paid objection topic: ~1 HBAR per message there). */
+export async function logToHcs(entry: LogEntry): Promise<TxResult & { seq: number }> {
+  const topic = deployments().topics.log;
+  if (!topic) throw new Error("logToHcs: no log topic in deployments/testnet.json yet (run setup:accounts)");
+  const t = treasury();
+  const client = sdkClient(t);
+  try {
+    const tx = await new TopicMessageSubmitTransaction()
+      .setTopicId(topic.id)
+      .setMessage(JSON.stringify(entry))
+      .setMaxChunks(5)
+      .execute(client);
+    const receipt = await tx.getReceipt(client);
+    const txId = tx.transactionId.toString();
+    return { txId, link: `${HASHSCAN}/transaction/${txId}`, seq: Number(receipt.topicSequenceNumber) };
+  } finally {
+    client.close();
+  }
+}

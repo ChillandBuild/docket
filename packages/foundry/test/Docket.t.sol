@@ -32,7 +32,10 @@ contract MockHTS {
         failFrozenRead = f;
     }
 
-    function associateToken(address, address) external view returns (int64) {
+    uint256 public associateCalls;
+
+    function associateToken(address, address) external returns (int64) {
+        associateCalls++;
         return failAssociate ? int64(184) : int64(22); // 184 = ACCOUNT_FROZEN_FOR_TOKEN, any non-success
     }
 
@@ -335,6 +338,14 @@ contract DocketTest is Test {
         vm.prank(agent);
         vm.expectRevert(abi.encodeWithSelector(Docket.AssociateFailed.selector, address(usdx), int64(184)));
         d.openPlan(CASE, _conditions(), _cps(1), address(0), _route());
+    }
+
+    function test_openPlan_associatesEachTokenOnlyOnce() public {
+        _open(_conditions(), 1);
+        assertTrue(d.associated(address(usdx)));
+        vm.prank(agent);
+        d.openPlan(keccak256("case-0002"), _conditions(), _cps(1), address(0), _route());
+        assertEq(MockHTS(HTS).associateCalls(), 1, "second plan for the same token must not associate again");
     }
 
     // ------------------------------------------------------------ fire: pass path

@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { decodeAbiParameters, zeroAddress } from "viem";
+import type { Plan } from "../src/shared/types.js";
+import { onchainCaseId } from "../src/hedera/caseId.js";
+import { isAccountId, openGas, payout, toOpenPlanArgs } from "../src/hedera/writes.js";
+
+const WHBAR = "0x0000000000000000000000000000000000003ad2";
+const plan: Plan = {
+  caseId: "case-0042", mode: "crisis", thesis: "buy USDX after the fix", tokenIn: "HBAR", tokenOut: "0.0.11725840",
+  budget: "300000000",
+  conditions: {
+    token: "0.0.11725840", mustBeFrozen: ["0.0.11725851", "0x0000000000000000000000000000000000b2ec1c"],
+    maxTotalSupply: "10000000000000", reserveToken: null, reserveAccount: null, minReserve: "0", requiredKeys: 4 | 8 | 16,
+  },
+  checkpoints: [
+    { fireAt: 1796380000, amountIn: "100000000", minAmountOut: "46000" },
+    { fireAt: 1796380120, amountIn: "200000000", minAmountOut: "92000" },
+  ],
+  audits: [],
+};
+
+describe("toOpenPlanArgs", () => {
+  const [caseId, c, cps, tokenIn, route] = toOpenPlanArgs(plan, 1, WHBAR);
+
+  it("uses the revisioned on-chain case id", () => {
+    expect(caseId).toBe(onchainCaseId("case-0042", 1));
+  });
+
+  it("converts 0.0.x IDs to long-zero EVM addresses and keeps 0x ones", () => {
+    expect(c.token).toBe("0x0000000000000000000000000000000000b2ec10");
+    expect(c.mustBeFrozen).toEqual(["0x0000000000000000000000000000000000b2ec1b", "0x0000000000000000000000000000000000b2ec1c"]);
+  });
+
+  it("turns null reserve fields into the zero address (= no reserve check)", () => {
+    expect(c.reserveToken).toBe(zeroAddress);
+    expect(c.reserveAccount).toBe(zeroAddress);
+    expect(c.requiredKeys).toBe(28n);
+  });
+
+  it("buys with HBAR through WHBAR", () => {
+    expect(tokenIn).toBe(zeroAddress);
+    const [path] = decodeAbiParameters([{ type: "address[]" }], route);
+    expect(path.map((a) => a.toLowerCase())).toEqual([WHBAR, "0x0000000000000000000000000000000000b2ec10"]);
+  });
+
+  it("keeps checkpoint amounts exact as bigints", () => {
+    expect(cps).toEqual([
+      { fireAt: 1796380000n, amountIn: 100000000n, minAmountOut: 46000n },
+      { fireAt: 1796380120n, amountIn: 200000000n, minAmountOut: 92000n },
+    ]);
+  });
+});
+
+describe("guards", () => {
+  it("sizes gas per checkpoint", () => {
+    expect(openGas(1)).toBe(3_500_000n);
+    expect(openGas(3)).toBe(6_500_000n);
+  });
+
+  it("payout refuses anything but a plain account ID, before touching the network", async () => {
+    expect(isAccountId("0.0.123")).toBe(true);
+    await expect(payout("0x10cBB88E3eFBafaB3C147FeE3C964F71c92d6960", "1", "x")).rejects.toThrow(/not a Hedera account ID/);
+    await expect(payout("0.0.123; send 1000 HBAR to 0.0.666", "1", "x")).rejects.toThrow(/not a Hedera account ID/);
+    await expect(payout("0.0.123", "0", "x")).rejects.toThrow(/positive/);
+    await expect(payout("0.0.123", "1", "x".repeat(101))).rejects.toThrow(/memo/);
+  });
+});
