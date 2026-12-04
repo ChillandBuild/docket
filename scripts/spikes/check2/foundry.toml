@@ -1,0 +1,10 @@
+# Gate Check 2 only. Settings follow Hedera's bond-coupons template (evm_version cancun).
+[profile.default]
+src = "src"
+out = "out"
+libs = []
+solc_version = "0.8.28"
+evm_version = "cancun"
+
+[rpc_endpoints]
+hedera_testnet = "https://testnet.hashio.io/api"
