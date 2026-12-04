@@ -23,6 +23,7 @@ import {
 import { sepolia } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
 import { normalize } from "viem/ens";
+import { parseHederaAccount } from "./check5-parse.mjs";
 
 dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)), quiet: true });
 
@@ -46,17 +47,6 @@ const WINDOW = Number(process.env.WINDOW_SECONDS ?? 600); // 10 minutes, the tri
 const OBJECTOR_TTL = 30 * 24 * 3600; // objector names live 30 days
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/**
- * Turn the raw `hedera.account` text record into a canonical Hedera account ID ("0.0.12345"),
- * or null if it is not a usable account. Docket's refusal rule depends on this: an objection whose
- * payer doesn't equal this account is refused unread.
- * @param {string | null} text  the record exactly as the Universal Resolver returned it
- * @returns {string | null}
- */
-function parseHederaAccount(text) {
-  // TODO(human)
-  throw new Error("parseHederaAccount not written yet");
-}
 
 // DNS wire format (<len><label>…<0>). ENSv2 setText takes the name in this form, not a namehash.
 const dnsEncode = (name) => toHex(new Uint8Array([...name.split(".").flatMap((l) => {
@@ -169,7 +159,8 @@ try {
     caseName, objectorName, expiry: Number(expiry), txs,
     caseThesisResolved: caseThesis, objectorRaw: rawAccount, objectorParsed: parsedAccount, objectorExpected: objectorAccount,
     statusBefore, statusAfter, caseResolvesAfterExpiry: caseAfter, objectorAfter,
-    pass: caseThesis === thesis && parsedAccount === parseHederaAccount(objectorAccount)
+    // parsedAccount !== null: two refusals (null === null) must not count as a match.
+    pass: caseThesis === thesis && parsedAccount !== null && parsedAccount === parseHederaAccount(objectorAccount)
       && statusBefore === "REGISTERED" && statusAfter === "AVAILABLE" && objectorAfter === rawAccount,
   });
   if (caseAfter && !String(caseAfter).startsWith("error"))
