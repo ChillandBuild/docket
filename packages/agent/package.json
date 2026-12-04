@@ -12,7 +12,9 @@
     "sync-abi": "tsx scripts/sync-abi.ts",
     "setup:accounts": "tsx scripts/setup-accounts.ts",
     "tx:deploy-docket": "tsx scripts/deploy-docket.ts",
-    "tx:module-e2e": "tsx scripts/module-e2e.ts"
+    "tx:module-e2e": "tsx scripts/module-e2e.ts",
+    "tx:scenario": "tsx scripts/scenario.ts",
+    "scenario:status": "tsx scripts/scenario.ts status"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",

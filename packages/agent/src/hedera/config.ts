@@ -1,6 +1,6 @@
 // IDs come from deployments/testnet.json (A writes, B reads). Keys come from the root .env (never committed).
 import dotenv from "dotenv";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { AccountId, Client, PrivateKey } from "@hiero-ledger/sdk";
 import { createPublicClient, createWalletClient, defineChain, http, type Hex } from "viem";
@@ -31,12 +31,22 @@ export interface Deployments {
   saucerswapV1: { router: Ref; factory: Ref; whbar: Ref; pairUsdxWhbar: Ref };
   topics: { objections: { id: string; feeHbar: number } | null; log: { id: string } | null };
   accounts: Record<string, Ref & { role?: string }>;
+  /** Earlier values of replaced entries (e.g. the check-3 USDX), newest first. */
+  previous?: Record<string, unknown>[];
+  /** The staged crisis scenario (A7): scale and starting supply, written by stage-pool. */
+  scenario?: { scale: number; startSupply: string; poolSeedUsdx: string; stagedAt: string };
 }
 
 let cached: Deployments | undefined;
 export function deployments(): Deployments {
   cached ??= JSON.parse(readFileSync(DEPLOYMENTS_PATH, "utf8")) as Deployments;
   return cached;
+}
+
+/** Writes the cached deployments object back to deployments/testnet.json. */
+export function saveDeployments(): void {
+  const d = deployments();
+  writeFileSync(DEPLOYMENTS_PATH, JSON.stringify({ ...d, updated: new Date().toISOString().slice(0, 10) }, null, 2) + "\n");
 }
 
 export const hederaTestnet = defineChain({
@@ -70,6 +80,11 @@ export function agent(): Signer {
     return { id: AccountId.fromString(process.env.DOCKET_AGENT_ID), key: PrivateKey.fromStringECDSA(process.env.DOCKET_AGENT_KEY) };
   }
   return treasury();
+}
+
+/** A demo account from .env by its setup-accounts prefix, e.g. named("DOCKET_ISSUER"). */
+export function named(prefix: string): Signer {
+  return { id: AccountId.fromString(need(`${prefix}_ID`)), key: PrivateKey.fromStringECDSA(need(`${prefix}_KEY`)) };
 }
 
 export function sdkClient(s: Signer): Client {
