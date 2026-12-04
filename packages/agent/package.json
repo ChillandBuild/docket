@@ -20,7 +20,10 @@
     "scenario:status": "tsx scripts/scenario.ts status",
     "health": "tsx scripts/health.ts",
     "tx:topup-agent": "tsx scripts/topup-agent.ts",
-    "tx:objection-e2e": "tsx scripts/objection-e2e.ts"
+    "tx:objection-e2e": "tsx scripts/objection-e2e.ts",
+    "tx:ens-open-case": "tsx src/ens/cli.ts open",
+    "tx:ens-bots": "tsx src/ens/cli.ts bots",
+    "ens:read": "tsx src/ens/cli.ts read"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",
