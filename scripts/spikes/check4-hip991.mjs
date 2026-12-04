@@ -70,7 +70,7 @@ try {
   console.log("objector B:", b.id.toString());
 
   // 2b. Agent G: stands in for the Docket agent. Funded only for network fees, never for the 2 HBAR fee.
-  const g = await newAccount(1);
+  const g = await newAccount(2.5); // > ~1.01 HBAR network fee, < network fee + 2 HBAR topic fee
   const clientG = Client.forTestnet().setOperator(g.id, g.key);
   console.log("agent G (fee-exempt):", g.id.toString());
 
@@ -81,6 +81,9 @@ try {
     .setFeeScheduleKey(aKey.publicKey)
     .setCustomFees([fee])
     .setFeeExemptKeys([g.key.publicKey])
+    // A topic with custom fees costs about $2 to create (~40 testnet HBAR at Dec 4 rates), far above
+    // the SDK's default fee cap, which failed with INSUFFICIENT_TX_FEE on the first run (Dec 4).
+    .setMaxTransactionFee(new Hbar(60))
     .execute(clientA);
   const topicId = (await topicTx.getReceipt(clientA)).topicId;
   console.log("paid topic:", topicId.toString());
@@ -107,7 +110,12 @@ try {
   let exemptSub = null, exemptStatus;
   try {
     exemptSub = await new TopicMessageSubmitTransaction().setTopicId(topicId)
-      .setMessage("agent G: ruling posted, no fee expected").execute(clientG);
+      .setMessage("agent G: ruling posted, no fee expected")
+      // A message to a topic with custom fees costs ~1.01 HBAR in NETWORK fees (mirror, Dec 4), vs
+      // ~0.0001 on a plain topic. G holds 2.5 HBAR: enough for that, not for it plus the 2 HBAR topic
+      // fee, so the message only succeeds if G is truly exempt (the mirror check confirms no fee).
+      .setMaxTransactionFee(new Hbar(1.5))
+      .execute(clientG);
     exemptStatus = (await exemptSub.getReceipt(clientG)).status.toString();
   } catch (e) { exemptStatus = e.status?.toString() ?? e.message; }
   clientG.close();

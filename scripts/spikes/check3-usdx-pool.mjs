@@ -160,7 +160,10 @@ try {
   const poolHash = await wallet.writeContract({
     address: router, abi: ROUTER_ABI, functionName: "addLiquidityETHNewPool",
     args: [usdx, usdxSeed, usdxSeed, 0n, account.address, deadline()],
-    value: valueTinybar * TINYBAR_TO_WEIBAR, gas: 3_200_000n, ...legacy,
+    value: valueTinybar * TINYBAR_TO_WEIBAR, ...legacy,
+    // The docs' 3.2M gas ran out on testnet (Dec 4): the new pair's HTS association call failed with
+    // INSUFFICIENT_GAS after 3.14M used, reverting "Safe multiple associations failed!".
+    gas: BigInt(process.env.CHECK3_POOL_GAS ?? 8_000_000),
   });
   const poolRcpt = await pub.waitForTransactionReceipt({ hash: poolHash });
   console.log("addLiquidityETHNewPool:", poolRcpt.status, poolHash);
