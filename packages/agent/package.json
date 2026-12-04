@@ -1,0 +1,28 @@
+{
+  "name": "@docket/agent",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Docket agent: Hedera module (A), brain, ENS and API (B). Every tx:* and setup:* script sends real testnet transactions.",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:live": "LIVE=1 vitest run",
+    "sync-abi": "tsx scripts/sync-abi.ts",
+    "setup:accounts": "tsx scripts/setup-accounts.ts",
+    "tx:deploy-docket": "tsx scripts/deploy-docket.ts",
+    "tx:module-e2e": "tsx scripts/module-e2e.ts"
+  },
+  "dependencies": {
+    "@hiero-ledger/sdk": "2.91.0",
+    "dotenv": "18.0.10",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
