@@ -7,10 +7,10 @@
 
 | | **Person A: Hedera (contract + chain)** | **Person B: Brain + ENS + demo page** |
 |---|---|---|
-| Who | Solai | <teammate> |
+| Who | Solai | Prem |
 | Owns folders | `packages/foundry/`, `packages/agent/src/hedera/`, `packages/agent/scripts/`, `deployments/` | `packages/agent/src/brain/`, `packages/agent/src/ens/`, `packages/agent/src/api/`, `packages/nextjs/`, `docs/DECISIONS.md` |
 | Sponsor track | Hedera Smartest DeFi Agent | ENS Best Integration of AI Agents with ENSv2 |
-| Hands-on checks (`Docket.md`) | 1, 2, 3, 4 | 5 |
+| Hands-on checks (`docs/IDEA.md`) | 1, 2, 3, 4 | 5 |
 | Claude subagents | `contracts-builder`, `backend-builder` | `backend-builder`, `frontend-builder`, `docs-writer` |
 | Docs owned | README: Hedera, proof table, "real vs simulated" · `docs/PRIZES.md` Hedera half | README: ENS, "how AI was used" · `docs/DECISIONS.md` · `docs/PRIZES.md` ENS half · video script |
 | Sessions | ETHGlobal project feedback, **Fri 23:30 IST** (both) | Same |
@@ -90,7 +90,7 @@ Until S2, B codes against a mock of A's Hedera module with exactly these signatu
   - Also create the free log topic.
 - [ ] **A3. Check 3 (≤ 3 h):** create USDX with freeze, wipe and supply keys, and seed a SaucerSwap testnet pool (USDX/USDC or USDX/HBAR). Find out whether creating a pool costs a fee.
 - [ ] **A4. Check 2 (≤ 4 h, after A1 and A3):** inside the scheduled call, the contract:
-  - reads `isFrozen`, `getTokenKey` and `totalSupply` through 0x167;
+  - reads `isFrozen` and `getTokenKey` through 0x167, and `totalSupply` from the token's own ERC-20 address (it is not on 0x167);
   - swaps through the SaucerSwap router with a minimum output.
   - It needs token association, router approval, and HBAR in the contract for gas.
 - [ ] **A5. `Docket.sol` in full:**
@@ -171,7 +171,7 @@ Past teams ran late: Surety was about 5 hours behind at its deploy checkpoint an
 
 | Sync | Clock (IST) | T0+ | Gate |
 |---|---|---|---|
-| Step 0 | Fri 03:00 → 04:30 | 4.5h | Repo scaffolded with Scaffold HBAR, Hedera Skills and Docs MCP (done Dec 4); interfaces pasted from PRD §8; accounts created and funded; `.env.example` written |
+| Step 0 | Fri 03:00 → 04:30 | 4.5h | Repo scaffolded with Scaffold HBAR, Hedera Skills and Docs MCP (done Dec 4); interfaces pasted from PRD §8; accounts created and funded; `env.example` written |
 | **S0** | **Fri 04:30** | 6h | **Interfaces locked.** Sleep Fri 04:30 → 10:30 |
 | **S1** | **Fri 17:00** | 18.5h | **Go/no-go on checks 1–5.** Any check not passed takes its fallback now |
 | Feedback | Fri 23:30 → Sat 01:30 | 25h | ETHGlobal project feedback session: pitch the one line, ask the 3 questions in §9 |
@@ -214,7 +214,7 @@ From the kit: `research/past-winners.md`, `research/surety-process.md`, `researc
 | Lock interfaces, build against mocks, remove the mocks at a set time (Surety) | §2; mocks removed at S3 |
 | Every Mumbai ENS winner showed something refused; places rose with how central ENS was | ENS refusal is in "never cut"; ENS is the clock, the identity and the payout address |
 | ENS requires a live demo link, and judging is async | A10 keeps the agent hosted through Dec 10; B7 is the hosted page |
-| Hedera's judges want novelty, not a port or a reskin | The hero (paid objection → on-chain refusal) matches no winner in the kit's files; Faultline's challenge window is the closest (`Docket.md`) |
+| Hedera's judges want novelty, not a port or a reskin | The hero (paid objection → on-chain refusal) matches no winner in the kit's files; Faultline's challenge window is the closest (`docs/IDEA.md`) |
 | A README table mirroring the prize text line by line, including "not built" rows (AutoVoyage, zk-seal) | A11 and B9; `docs/PRIZES.md`; `/prize-check` at every sync |
 | HashScan links for every claim; "real vs simulated" stated (Carpool, Faultline) | A11; rule 6 in PRD §9 |
 | Talk to sponsor judges during the event and change the project after (ENS Drive pitched 3 times) | The Fri 23:30 feedback session, plus Hedera and ENS Discord |
@@ -244,17 +244,17 @@ From the kit: `research/past-winners.md`, `research/surety-process.md`, `researc
 - **Git:** branches `a/<area>` and `b/<area>`, small commits, merge to `main` at every sync point. Judges check history and large single commits can be disqualified, so use `/commit-small`. The repo must be **public** by submission (it's private now).
 - **Ownership:** touch only your own folders (§0). Shared files change only at sync points.
 - **Tests:** nothing is done until its tests pass, and `main` stays green. A tests every failure code; B tests the tighten-only guard and the ENS refusal.
-- **Secrets:** only in `.env` (git-ignored); `.env.example` lists variable names only. Share testnet keys directly with each other, never in git. The gitleaks pre-commit hook is on.
+- **Secrets:** only in `.env` (git-ignored); `env.example` (repo root) lists variable names only. Share testnet keys directly with each other, never in git. The gitleaks pre-commit hook is on.
 - **Staged things are labelled** in code, in the UI and in the README: USDX, attacker, issuer, bots and guests.
 - **Blocked for more than 30 minutes?** Say so in the team chat and take the fallback.
 - **Claude Code:** each of us runs our own session with our subagents, from the same `CLAUDE.md` on `main`. Keep the Co-Authored-By trailers; the event requires AI attribution, and specs, prompts and plans stay committed.
 - **Sync points:** run `/sync`, then `/prize-check`.
 
 ## 9. Open items to confirm at S0
-- [x] Who is A and who is B? Solai is A; the teammate is B.
+- [x] Who is A and who is B? Solai is A; Prem is B.
 - [ ] Track confirmed as From Scratch on the Hacker Dashboard?
 - [ ] Testnet HBAR in every account (about 12), and Sepolia ETH in the ENS wallet?
-- [ ] Is `docket.eth` free on Sepolia ENSv2? (Mainnet is unchecked; registering there is stretch 7.)
+- [x] Is `docket.eth` free on Sepolia ENSv2? Yes, AVAILABLE on Dec 4 (registrar `isAvailable`). Mainnet is unchecked; registering there is stretch 7.
 - [ ] Claude API key with enough credit for the whole event plus judging week?
 - [ ] Hosting: Vercel for `packages/nextjs/`, and an always-on host for `packages/agent/`?
 - [x] Scaffold HBAR layout vs. the folder names in §0? Done Dec 4; §0 uses the `packages/` layout.

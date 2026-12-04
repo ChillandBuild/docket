@@ -46,7 +46,7 @@ ETHGlobal requires this. Projects built entirely by AI can lose partner-prize an
 ## Run it locally
 ```bash
 # install
-# environment (variable names only, see .env.example)
+# environment (variable names only, see env.example)
 # run
 ```
 
