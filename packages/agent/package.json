@@ -15,7 +15,8 @@
     "tx:module-e2e": "tsx scripts/module-e2e.ts",
     "tx:scenario": "tsx scripts/scenario.ts",
     "tx:hero-onchain": "tsx scripts/hero-onchain.ts",
-    "scenario:status": "tsx scripts/scenario.ts status"
+    "scenario:status": "tsx scripts/scenario.ts status",
+    "health": "tsx scripts/health.ts"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.91.0",
