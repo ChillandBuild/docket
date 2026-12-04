@@ -69,7 +69,7 @@ If S3 slips, cut in order: 1) stretch items (PRD §11) 2) everyday mode 3) repla
 | Universal Resolver for viem (Sepolia) | built into viem ≥2.35.0 (proxy 0xeEeE…EeEe). Do NOT pass 0x24e1… | [viem source; docs.ens.domains/web/ensv2-readiness] |
 
 ## Sponsor facts (from docs and workshops; check these before relying on memory)
-- Hedera docs: search the `hedera-docs` MCP (`SearchHedera`, configured in `.mcp.json`) before writing Hedera code. Any docs page has a Markdown version (add `.md`); index https://docs.hedera.com/llms.txt.
+- Hedera docs: search the `hedera-docs` MCP (tools `search_hedera` and `query_docs_filesystem_hedera`, configured in `.mcp.json`, enabled in settings; listed via tools/list Dec 4) before writing Hedera code. Any docs page has a Markdown version (add `.md`); index https://docs.hedera.com/llms.txt.
 - Hedera Skills plugins, enabled in `.claude/settings.json`: `native-services-js` (HTS, HCS, x402), `system-contracts` (0x167, 0x16b, HIP-1215), `hiero-cli`, `hackathon-helper` (use its `validate-submission` at S5, not its `hackathon-prd`: our PRD is `docs/PRD.md`).
 - Hedera testnet: chain 296; JSON-RPC https://testnet.hashio.io/api; HashScan https://hashscan.io/testnet. Verify contracts with Sourcify: `npm run foundry:verify:testnet`.
 - `hedera-forking` emulates HTS in fork tests (`npm run foundry:test:testnet`). Whether it emulates HIP-1215 is not checked, so check 1 runs on real testnet.

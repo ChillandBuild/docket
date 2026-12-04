@@ -1,7 +1,7 @@
 ---
 name: docs-verifier
 description: Read-only. Given an API, contract function, SDK method or address (HIP-1215, HIP-991, HIP-540, HTS 0x167, SaucerSwap, ENSv2, viem), fetches the CURRENT official doc or installed package and returns the exact signature plus a source link. Builders return NEEDS_VERIFIED; the main session calls this instead of guessing.
-tools: Read, Grep, Glob, WebFetch, WebSearch, mcp__hedera-docs__SearchHedera
+tools: Read, Grep, Glob, WebFetch, WebSearch, mcp__hedera-docs__search_hedera, mcp__hedera-docs__query_docs_filesystem_hedera
 model: sonnet
 ---
 

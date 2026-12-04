@@ -8,7 +8,7 @@ Use the package manager this project was created with (`packageManager` in the r
 
 ## Documentation
 
-Search Hedera documentation with the `SearchHedera` tool on the `hedera-docs` MCP server before writing Hedera-specific code.
+Search Hedera documentation with the `search_hedera` tool on the `hedera-docs` MCP server before writing Hedera-specific code.
 
 ## Which Solidity package
 

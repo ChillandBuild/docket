@@ -48,10 +48,10 @@ What exists today (2026-12-04). No product folders yet.
 | `.mcp.json`, `.codex/`, `.cursor/` | Hedera Docs MCP for Claude Code, Codex and Cursor |
 | `.claude/settings.json` | Hedera Skills marketplace and the 4 enabled plugins |
 | `docs/TEAM_PLAN.md` | Two-person split, sync points in IST, fallbacks, demo script (filled Dec 4) |
-| `docs/PRIZES.md` | Prize requirements to meet. Still a blank template |
+| `docs/PRIZES.md` | Hedera and ENS requirements copied exactly from the ETHGlobal page (Dec 4), with evidence columns |
 | `docs/PROGRESS.md`, `docs/FEEDBACK.md` | Progress log and feedback notes |
 | `.claude/agents/` | Seven subagents: five builders/reviewers per work area, docs-verifier, grumpy-carlos-code-reviewer |
-| `.claude/commands/` | commit-small, prize-check, sync, second-brain-close |
+| `.claude/commands/` | commit-small, prize-check, sync, second-brain-close, gate, verify-demo |
 | `scripts/second_brain_close.py` | Read-only session-end health check |
 | Makefile | One target, second-brain-close, which runs the script above |
 | lefthook.yml | Git hooks: secret scan before commit, forge build + forge test before push |

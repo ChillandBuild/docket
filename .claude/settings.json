@@ -49,6 +49,9 @@
       "Bash(git reset * --hard*)"
     ]
   },
+  "enabledMcpjsonServers": [
+    "hedera-docs"
+  ],
   "enabledPlugins": {
     "native-services-js@hedera-skills": true,
     "system-contracts@hedera-skills": true,
