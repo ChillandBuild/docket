@@ -125,11 +125,11 @@ Until S2, B codes against a mock of A's Hedera module with exactly these signatu
   - A Sepolia wallet with Sepolia ETH.
   - The Claude API key in `.env`.
   - Find out whether `docket.eth` is free on Sepolia ENSv2; if not, pick a close name today and use it everywhere.
-- [ ] **B1. Check 5 (≤ 3 h):** from code, on the **official** ENSv2 Sepolia deployment:
+- [x] **B1. Check 5 (≤ 3 h):** passed Dec 5 (refs.md); objector account = text record `hedera.account`. from code, on the **official** ENSv2 Sepolia deployment:
   - Give `docket.eth` its own registry.
   - Register a 10-minute subname with text records, and read it back through the Universal Resolver.
   - Set an objector name's Hedera account and read it back. Decide: an address record with coin type 3030 (Hedera's SLIP-44 number), or a text record `hedera.account`.
-- [ ] **B2. Judge and tighten-only guard:**
+- [x] **B2. Judge and tighten-only guard:** built Dec 5 (`src/brain/guard.ts`, `src/brain/judge.ts`). Changed: the judge gets a sealed evidence pack instead of lookup tools (docs/DECISIONS.md). Live Claude test still to run.
   - The judge is Claude with read-only tools (mirror-node lookups through A's module) and returns a fixed-shape `Ruling`.
   - The guard is plain code that drops any `PlanChange` that raises the size, changes the token or changes the recipient.
   - Test it with hostile objections (prompt injection, "send 1000 HBAR to…", fake evidence).
