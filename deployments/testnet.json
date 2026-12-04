@@ -15,8 +15,8 @@
     "previous": "0.0.11725987"
   },
   "usdx": {
-    "id": "0.0.11725840",
-    "evm": "0x0000000000000000000000000000000000b2ec10",
+    "id": "0.0.11726428",
+    "evm": "0x0000000000000000000000000000000000b2ee5c",
     "decimals": 6,
     "staged": true
   },
@@ -34,8 +34,8 @@
       "evm": "0x0000000000000000000000000000000000003ad2"
     },
     "pairUsdxWhbar": {
-      "id": "0.0.11725843",
-      "evm": "0xC743c34e2F8B941B18D049ae756bf050dE2B178c"
+      "id": "0.0.11726432",
+      "evm": "0x5cdb16A59002A3787e91d637B51c287eA27a0bbE"
     }
   },
   "topics": {
@@ -109,5 +109,26 @@
       "evm": "0x85777a47bc8bab79a93d69438195c4cd449ed41b",
       "role": "guest account a judge objects with from the demo page"
     }
+  },
+  "previous": [
+    {
+      "replacedAt": "2026-12-04T09:38:13.413Z",
+      "usdx": {
+        "id": "0.0.11725840",
+        "evm": "0x0000000000000000000000000000000000b2ec10",
+        "decimals": 6,
+        "staged": true
+      },
+      "pairUsdxWhbar": {
+        "id": "0.0.11725843",
+        "evm": "0xC743c34e2F8B941B18D049ae756bf050dE2B178c"
+      }
+    }
+  ],
+  "scenario": {
+    "scale": 1e-06,
+    "startSupply": "10000000",
+    "poolSeedUsdx": "3703686",
+    "stagedAt": "2026-12-04T09:38:13.413Z"
   }
 }

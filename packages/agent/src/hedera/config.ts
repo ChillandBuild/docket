@@ -27,7 +27,7 @@ export interface Deployments {
   network: string;
   chainId: number;
   docket: Ref & { fireGas: number };
-  usdx: Ref & { decimals: number };
+  usdx: Ref & { decimals: number; staged?: boolean };
   saucerswapV1: { router: Ref; factory: Ref; whbar: Ref; pairUsdxWhbar: Ref };
   topics: { objections: { id: string; feeHbar: number } | null; log: { id: string } | null };
   accounts: Record<string, Ref & { role?: string }>;

@@ -123,11 +123,14 @@ export async function stagePool(ctx: Ctx) {
 
   // 4. Record it. The old check-3 USDX and pair move to `previous`; the shape B reads is unchanged.
   d.previous = [{ replacedAt: new Date().toISOString(), usdx: d.usdx, pairUsdxWhbar: d.saucerswapV1.pairUsdxWhbar }, ...(d.previous ?? [])];
-  d.usdx = { id: tokenId, evm: token, decimals: USDX_DECIMALS };
+  d.usdx = { id: tokenId, evm: token, decimals: USDX_DECIMALS, staged: true };
   d.saucerswapV1.pairUsdxWhbar = { id: pairId, evm: pair };
   d.scenario = { scale: a.scale, startSupply: a.supply.toString(), poolSeedUsdx: a.poolUsdx.toString(), stagedAt: new Date().toISOString() };
   saveDeployments();
+  // The router adds whatever msg.value exceeds the pool fee to the liquidity, so the fee margin leaves the pool
+  // a few % above $1.00 (first run: $1.027). Reset rebalances it to $1.00.
   await price("at stage");
+  await reset(ctx);
 }
 
 // ------------------------------------------------------------------ crisis steps
