@@ -13,7 +13,7 @@ Everything below is on `a/scenario`, pushed. It already contains `a/gate-checks`
 | STAGED crisis scenario (A7) | staged, runs and resets | `npm run tx:scenario` |
 | Hero on-chain rehearsal, no brain | **PASS**: refused NOT_FROZEN → cancel → re-plan → 2 buys | refs.md "Hero on-chain rehearsal" |
 | Health check + agent top-up (A10) | real | `npm run health` |
-| Paid objection topic with 2-of-2 collector | **not yet**: needs your public key (see §5) | — |
+| Paid objection topic with 2-of-2 collector | **not yet**: needs your public key (see §5). On the check-4 topic, `tx:objection-e2e` PASS: paid, malformed and low-cap-refused objections all read back correctly; post with `submitObjection()` | refs.md "Paid objection e2e" |
 
 ## 2. What changed today that touches your code
 
