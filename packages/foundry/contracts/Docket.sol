@@ -70,6 +70,7 @@ contract Docket is IDocket {
     error NotScheduledCall();
     error PlanExists();
     error NoPlan();
+    error NotBookable();
     error BadCheckpoints();
     error BadRoute();
     error TooManyFrozen();
@@ -133,9 +134,22 @@ contract Docket is IDocket {
         _associate(c.token); // so the swap can deliver the bought token here
         if (tokenIn != address(0)) _associate(tokenIn); // so this contract can hold what it spends
 
-        for (uint8 i = 0; i < cps.length; i++) {
-            _book(caseId, i, cps[i]);
+        // Hedera accepts ONE scheduleCall per transaction: a second one in the same transaction fails with
+        // NO_SCHEDULING_ALLOWED_AFTER_SCHEDULED_RECURSION and reverts everything (testnet, Dec 4). So openPlan books
+        // checkpoint 0 and stores the rest; the agent books each of them with bookCheckpoint in its own transaction.
+        for (uint8 i = 1; i < cps.length; i++) {
+            slots[caseId][i] = Slot(cps[i].fireAt, cps[i].amountIn, cps[i].minAmountOut, address(0), false);
         }
+        _book(caseId, 0, cps[0].fireAt, cps[0].amountIn, cps[0].minAmountOut);
+    }
+
+    /// Books a stored checkpoint of an open plan (one scheduleCall per transaction; see openPlan).
+    function bookCheckpoint(bytes32 caseId, uint8 index) external onlyAgent {
+        Plan storage p = plans[caseId];
+        if (!p.exists) revert NoPlan();
+        Slot storage s = slots[caseId][index];
+        if (p.cancelled || index >= p.count || s.done || s.schedule != address(0)) revert NotBookable();
+        _book(caseId, index, s.fireAt, s.amountIn, s.minAmountOut);
     }
 
     /// Deletes every schedule that has not fired yet. If a delete fails, fire() still refuses the plan.
@@ -202,8 +216,8 @@ contract Docket is IDocket {
     // ---------------------------------------------------------------- internal
 
     /// Books fire(caseId, i). Never reverts on a scheduling failure: it emits code 6 so the agent can react.
-    function _book(bytes32 caseId, uint8 i, Checkpoint calldata cp) internal {
-        uint256 bookAt = (cp.fireAt > block.timestamp ? cp.fireAt : block.timestamp) + MARGIN;
+    function _book(bytes32 caseId, uint8 i, uint64 fireAt, uint256 amountIn, uint256 minAmountOut) internal {
+        uint256 bookAt = (fireAt > block.timestamp ? fireAt : block.timestamp) + MARGIN;
         for (uint256 t = 0; t < CAPACITY_TRIES; t++) {
             if (HSS.hasScheduleCapacity(bookAt, FIRE_GAS)) break;
             bookAt++;
@@ -211,7 +225,7 @@ contract Docket is IDocket {
         (int64 rc, address sched) =
             HSS.scheduleCall(address(this), bookAt, FIRE_GAS, 0, abi.encodeCall(this.fire, (caseId, i)));
         bool ok = rc == SUCCESS && sched != address(0);
-        slots[caseId][i] = Slot(uint64(bookAt), cp.amountIn, cp.minAmountOut, sched, !ok);
+        slots[caseId][i] = Slot(uint64(bookAt), amountIn, minAmountOut, sched, !ok);
         if (ok) emit PlanScheduled(caseId, i, sched, uint64(bookAt));
         else emit CheckpointFailed(caseId, i, SCHEDULE_FAILED);
     }

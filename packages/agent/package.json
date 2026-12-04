@@ -14,6 +14,7 @@
     "tx:deploy-docket": "tsx scripts/deploy-docket.ts",
     "tx:module-e2e": "tsx scripts/module-e2e.ts",
     "tx:scenario": "tsx scripts/scenario.ts",
+    "tx:hero-onchain": "tsx scripts/hero-onchain.ts",
     "scenario:status": "tsx scripts/scenario.ts status"
   },
   "dependencies": {

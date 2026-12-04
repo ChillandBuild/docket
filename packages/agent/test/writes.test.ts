@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decodeAbiParameters, zeroAddress } from "viem";
 import type { Plan } from "../src/shared/types.js";
 import { onchainCaseId } from "../src/hedera/caseId.js";
-import { isAccountId, openGas, payout, toOpenPlanArgs } from "../src/hedera/writes.js";
+import { BOOK_GAS, OPEN_GAS, isAccountId, payout, toOpenPlanArgs } from "../src/hedera/writes.js";
 
 const WHBAR = "0x0000000000000000000000000000000000003ad2";
 const plan: Plan = {
@@ -52,9 +52,9 @@ describe("toOpenPlanArgs", () => {
 });
 
 describe("guards", () => {
-  it("sizes gas per checkpoint", () => {
-    expect(openGas(1)).toBe(3_500_000n);
-    expect(openGas(3)).toBe(6_500_000n);
+  it("gas limits: one scheduleCall per transaction", () => {
+    expect(OPEN_GAS).toBe(3_500_000n); // one scheduleCall per transaction, whatever the checkpoint count
+    expect(BOOK_GAS).toBe(2_000_000n);
   });
 
   it("payout refuses anything but a plain account ID, before touching the network", async () => {

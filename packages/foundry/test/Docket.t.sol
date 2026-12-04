@@ -195,9 +195,14 @@ contract DocketTest is Test {
         return abi.encode(p);
     }
 
+    /// Opens a plan and books its other checkpoints one per call, as the agent module does on Hedera.
     function _open(IDocket.Conditions memory c, uint256 n) internal {
         vm.prank(agent);
         d.openPlan(CASE, c, _cps(n), address(0), _route());
+        for (uint8 i = 1; i < n; i++) {
+            vm.prank(agent);
+            d.bookCheckpoint(CASE, i);
+        }
     }
 
     function _fire(uint8 i) internal {
@@ -214,13 +219,28 @@ contract DocketTest is Test {
 
     // ------------------------------------------------------------ scheduling
 
-    function test_openPlan_booksOneScheduledFirePerCheckpoint() public {
+    function test_openPlan_booksOnlyCheckpointZero_restBookedOnePerCall() public {
         IDocket.Checkpoint[] memory cps = _cps(3);
         vm.expectEmit(true, false, false, true, address(d));
         emit IDocket.PlanScheduled(CASE, 0, address(0x5001), cps[0].fireAt + 3);
         vm.prank(agent);
         d.openPlan(CASE, _conditions(), cps, address(0), _route());
+        // Hedera accepts one scheduleCall per transaction, so openPlan makes exactly one.
+        assertEq(MockHSS(HSS).count(), 1, "openPlan must schedule exactly once");
+        (uint64 at1, uint256 in1, uint256 min1, address s1, bool done1) = d.slots(CASE, 1);
+        assertEq(at1, cps[1].fireAt, "stored, not yet booked");
+        assertEq(in1, 10);
+        assertEq(min1, 20);
+        assertEq(s1, address(0));
+        assertFalse(done1);
 
+        for (uint8 i = 1; i < 3; i++) {
+            vm.expectEmit(true, false, false, true, address(d));
+            emit IDocket.PlanScheduled(CASE, i, address(uint160(0x5001 + i)), cps[i].fireAt + 3);
+            vm.prank(agent);
+            d.bookCheckpoint(CASE, i);
+            assertEq(MockHSS(HSS).count(), 1 + i, "one scheduleCall per bookCheckpoint");
+        }
         for (uint8 i = 0; i < 3; i++) {
             (uint64 bookAt, uint256 amountIn, uint256 minOut, address s, bool done) = d.slots(CASE, i);
             assertEq(bookAt, cps[i].fireAt + 3);
@@ -230,6 +250,39 @@ contract DocketTest is Test {
             assertFalse(done);
             assertEq(MockHSS(HSS).callData(s), abi.encodeCall(Docket.fire, (CASE, i)));
         }
+    }
+
+    function test_bookCheckpoint_guards() public {
+        vm.prank(agent);
+        vm.expectRevert(Docket.NoPlan.selector);
+        d.bookCheckpoint(CASE, 1);
+
+        vm.prank(agent);
+        d.openPlan(CASE, _conditions(), _cps(2), address(0), _route());
+        vm.expectRevert(Docket.NotAgent.selector);
+        d.bookCheckpoint(CASE, 1);
+        vm.prank(agent);
+        vm.expectRevert(Docket.NotBookable.selector); // checkpoint 0 is already booked
+        d.bookCheckpoint(CASE, 0);
+        vm.prank(agent);
+        vm.expectRevert(Docket.NotBookable.selector); // out of range
+        d.bookCheckpoint(CASE, 2);
+        vm.prank(agent);
+        d.bookCheckpoint(CASE, 1);
+        vm.prank(agent);
+        vm.expectRevert(Docket.NotBookable.selector); // twice
+        d.bookCheckpoint(CASE, 1);
+    }
+
+    function test_cancel_unbookedCheckpointCanNeverBeBooked() public {
+        vm.prank(agent);
+        d.openPlan(CASE, _conditions(), _cps(2), address(0), _route());
+        vm.prank(agent);
+        d.cancelPlan(CASE);
+        assertEq(MockHSS(HSS).deletedCount(), 1, "only checkpoint 0 had a schedule");
+        vm.prank(agent);
+        vm.expectRevert(Docket.NotBookable.selector);
+        d.bookCheckpoint(CASE, 1);
     }
 
     function test_openPlan_movesToNextSecondWithCapacity() public {

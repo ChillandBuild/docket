@@ -72,6 +72,24 @@ export const docketAbi = [
   },
   {
     "type": "function",
+    "name": "bookCheckpoint",
+    "inputs": [
+      {
+        "name": "caseId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "index",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "cancelPlan",
     "inputs": [
       {
@@ -548,6 +566,11 @@ export const docketAbi = [
   {
     "type": "error",
     "name": "NotAgent",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotBookable",
     "inputs": []
   },
   {

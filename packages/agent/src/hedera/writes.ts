@@ -7,10 +7,12 @@ import { onchainCaseId } from "./caseId.js";
 import { HASHSCAN, agent, deployments, evmWallet, publicClient, sdkClient, toEvm, treasury } from "./config.js";
 import type { OpenPlanResult, TxResult } from "./types.js";
 
-/** Measured on testnet: openPlan with one checkpoint ≈ 2.52M gas (associate 0.71M + scheduleCall 1.41M + storage);
- *  each extra checkpoint adds a scheduleCall. Hedera charges at least 80% of the limit, so keep it close. */
-export const OPEN_GAS_FIRST = 3_500_000n;
-export const OPEN_GAS_PER_EXTRA = 1_500_000n;
+/** Measured on testnet: openPlan ≈ 2.52M gas the first time a token is seen (associate 0.71M + scheduleCall 1.41M +
+ *  storage), ≈ 1.8M after. Hedera allows ONE scheduleCall per transaction (a second fails with
+ *  NO_SCHEDULING_ALLOWED_AFTER_SCHEDULED_RECURSION, Dec 4), so openPlan books checkpoint 0 and each other checkpoint
+ *  is booked by its own bookCheckpoint transaction. Hedera charges at least 80% of the limit, so keep limits close. */
+export const OPEN_GAS = 3_500_000n;
+export const BOOK_GAS = 2_000_000n;
 export const CANCEL_GAS = 400_000n;
 const MAX_MEMO_BYTES = 100;
 
@@ -40,11 +42,7 @@ export function toOpenPlanArgs(plan: Plan, revision: number, whbar: string) {
   ] as const;
 }
 
-export function openGas(checkpoints: number): bigint {
-  return OPEN_GAS_FIRST + OPEN_GAS_PER_EXTRA * BigInt(Math.max(0, checkpoints - 1));
-}
-
-async function sendDocket(functionName: "openPlan" | "cancelPlan", args: readonly unknown[], gas: bigint) {
+async function sendDocket(functionName: "openPlan" | "cancelPlan" | "bookCheckpoint", args: readonly unknown[], gas: bigint) {
   const pub = publicClient();
   const wallet = evmWallet(agent());
   const hash = await wallet.writeContract({
@@ -63,22 +61,31 @@ async function sendDocket(functionName: "openPlan" | "cancelPlan", args: readonl
 
 export async function openPlan(plan: Plan, revision = 0): Promise<OpenPlanResult> {
   const args = toOpenPlanArgs(plan, revision, deployments().saucerswapV1.whbar.evm);
-  const { hash, receipt } = await sendDocket("openPlan", args, openGas(plan.checkpoints.length));
+  const onchain = args[0];
+  const opened = await sendDocket("openPlan", args, OPEN_GAS);
   const result: OpenPlanResult = {
-    caseId: plan.caseId, revision, onchainCaseId: args[0], txHash: hash, scheduled: [], scheduleFailed: [],
-    link: `${HASHSCAN}/transaction/${hash}`,
+    caseId: plan.caseId, revision, onchainCaseId: onchain, txHash: opened.hash, scheduled: [], scheduleFailed: [],
+    link: `${HASHSCAN}/transaction/${opened.hash}`,
   };
-  for (const l of receipt.logs) {
-    try {
-      const e = decodeEventLog({ abi: docketAbi, data: l.data, topics: l.topics });
-      if (e.eventName === "PlanScheduled") {
-        result.scheduled.push({ index: e.args.index, scheduleAddress: e.args.scheduleAddress, fireAt: Number(e.args.fireAt) });
-      } else if (e.eventName === "CheckpointFailed" && e.args.code === 6) {
-        result.scheduleFailed.push(e.args.index);
+  const collect = (logs: typeof opened.receipt.logs) => {
+    for (const l of logs) {
+      try {
+        const e = decodeEventLog({ abi: docketAbi, data: l.data, topics: l.topics });
+        if (e.eventName === "PlanScheduled") {
+          result.scheduled.push({ index: e.args.index, scheduleAddress: e.args.scheduleAddress, fireAt: Number(e.args.fireAt) });
+        } else if (e.eventName === "CheckpointFailed" && e.args.code === 6) {
+          result.scheduleFailed.push(e.args.index);
+        }
+      } catch {
+        /* a log from another contract (HTS association) */
       }
-    } catch {
-      /* a log from another contract (HTS association) */
     }
+  };
+  collect(opened.receipt.logs);
+  // One scheduleCall per transaction on Hedera: book the other checkpoints one by one.
+  for (let i = 1; i < plan.checkpoints.length; i++) {
+    const booked = await sendDocket("bookCheckpoint", [onchain, i], BOOK_GAS);
+    collect(booked.receipt.logs);
   }
   return result;
 }
