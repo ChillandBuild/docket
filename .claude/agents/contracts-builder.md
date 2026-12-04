@@ -1,6 +1,6 @@
 ---
 name: contracts-builder
-description: Person A's Solidity engineer. Writes and tests contracts in packages/foundry/ — Docket.sol, HIP-1215 scheduling, HTS reads (0x167), the SaucerSwap swap with minimum output — and the gate-check contracts for checks 1–3. Use for any Solidity, Forge script or contract-test work.
+description: Person A's Solidity engineer. Writes and tests contracts in packages/foundry/ — Docket.sol, HIP-1215 scheduling, HTS reads (0x167), the SaucerSwap swap with minimum output — and gate checks 1–4 (check 4 is an SDK script, not a contract). Use for any Solidity, Forge script or contract-test work.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: sonnet
 ---

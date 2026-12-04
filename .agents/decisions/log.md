@@ -8,7 +8,7 @@ None yet. No database and no deployed contracts.
 | Date | Decision | Why | Rejected |
 |---|---|---|---|
 | 2026-12-04 | Repo created from the hackathon kit's template with the kit's new-project script (16 files) | It is the path the kit was built for | Starting from an empty folder |
-| 2026-12-04 | Local only, no GitHub remote | Owner: local is enough for now | Private or public GitHub repo on day one |
+| 2026-12-04 | Local only, no GitHub remote (superseded the same day, see below) | Owner: local is enough for now | Private or public GitHub repo on day one |
 | 2026-12-04 | The kit's root tooling and the kit's own .agents folder were not copied | Those files describe the kit, not this product. One of them states that no project code is allowed | Copying the kit root as a block |
 | 2026-12-04 | A fresh second brain was scaffolded here instead | Project memory should start empty and be about this product only | Reusing the kit's notes |
 | 2026-12-04 | Pre-commit hook is a gitleaks secret scan and nothing else | The stack is not chosen, and a leaked key is the one risk that does not depend on the stack | The kit's three other checks, which would block code commits and pushes here |
@@ -18,3 +18,4 @@ None yet. No database and no deployed contracts.
 | 2026-12-04 | Hedera Skills via Claude Code plugins (4 of 9), not `npx skills add --all` | Only what A and B need; dev-intelligence and hackathon-prd clash with our own CLAUDE.md and PRD | All 9 skills copied into the repo |
 | 2026-12-04 | Hedera Harness not installed | It builds whole features on its own branches, which clashes with the A/B split and is hard to attribute | Installing it for spec-driven feature runs |
 | 2026-12-04 | Person A is Solai | Owner's choice | |
+| 2026-12-04 | Private GitHub remote ChillandBuild/docket; made public at submission (S5) | Two people need one shared history, and judges read the commits | Staying local only |

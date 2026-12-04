@@ -5,7 +5,7 @@ One section per subsystem. Only the why and the traps that reading the code will
 ## Git hooks (lefthook.yml)
 - Hooks do nothing until `lefthook install` has been run once in that clone. A fresh clone has no hooks.
 - Never copy the hackathon kit's own hook file into this repo. It has a "no-project-code" check that rejects every new .sol, .ts, .js or .py file, and two checks that call the kit's new-project script. Only its secret-scan check was carried over. See [[decisions/log]].
-- The pre-push job is a placeholder that only prints a line. It protects nothing until a real test command replaces it. See [[projects/active-backlog]].
+- The pre-push job runs `forge build && forge test` in packages/foundry, so a push fails if forge is not on PATH or the submodules are not initialised (`git submodule update --init --recursive`). Add the agent's tests once packages/agent exists. See [[projects/active-backlog]].
 
 ## Session-end health check (scripts/second_brain_close.py)
 - It only reads and reports. It never changes a file.
@@ -15,5 +15,5 @@ One section per subsystem. Only the why and the traps that reading the code will
 - The `/second-brain-close` command is a thin wrapper. Put new checks in the script, not in the command file.
 
 ## Template leftovers
-- The README (line 49) and `docs/TEAM_PLAN.md` (line 98) both mention a `.env.example` file. None exists yet. See [[projects/active-backlog]].
+- The variable list is `env.example` at the repo root, not `.env.example`: our deny rule `Read(**/.env.*)` would block agents from reading a dotfile name. `packages/foundry/.env.example` is the scaffold's own file and stays.
 - CLAUDE.md and the five docs still carry angle-bracket placeholders from the kit template.

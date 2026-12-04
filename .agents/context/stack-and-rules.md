@@ -50,8 +50,8 @@ What exists today (2026-12-04). No product folders yet.
 | `docs/TEAM_PLAN.md` | Two-person split, sync points in IST, fallbacks, demo script (filled Dec 4) |
 | `docs/PRIZES.md` | Prize requirements to meet. Still a blank template |
 | `docs/PROGRESS.md`, `docs/FEEDBACK.md` | Progress log and feedback notes |
-| `.claude/agents/` | Five subagents, one per work area |
+| `.claude/agents/` | Seven subagents: five builders/reviewers per work area, docs-verifier, grumpy-carlos-code-reviewer |
 | `.claude/commands/` | commit-small, prize-check, sync, second-brain-close |
 | `scripts/second_brain_close.py` | Read-only session-end health check |
 | Makefile | One target, second-brain-close, which runs the script above |
-| lefthook.yml | Git hooks: secret scan before commit, placeholder before push |
+| lefthook.yml | Git hooks: secret scan before commit, forge build + forge test before push |
