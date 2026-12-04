@@ -6,14 +6,19 @@
 // PASS means all of:
 //   - a message whose fee cap (1 HBAR) is below the fee (2 HBAR) is refused by the network,
 //   - a message with a 3 HBAR cap succeeds,
-//   - the mirror node shows exactly 2 HBAR paid by objector B to collector C for that message.
+//   - the mirror node shows exactly 2 HBAR paid by objector B to collector C for that message,
+//   - the topic lists agent G's key as fee-exempt, and a message SIGNED by G with NO fee cap succeeds
+//     with no fee assessed and nothing credited to C (TEAM_PLAN A2: the agent's key is fee-exempt).
+// HIP-991 rules this relies on (raw HIP-991 text, checked 2026-12-04): exemption comes from a SIGNATURE
+// by a listed key, not from being the payer; admin/submit/fee-schedule keys are NOT implicitly exempt,
+// so G is a separate account and A (fee schedule key holder) is not on the list; max 10 exempt keys.
 import dotenv from "dotenv";
 import { fileURLToPath } from "node:url";
 import { writeFileSync, mkdirSync } from "node:fs";
 import {
   Client, PrivateKey, AccountId, Hbar,
   AccountCreateTransaction, TopicCreateTransaction, TopicMessageSubmitTransaction,
-  CustomFixedFee, CustomFeeLimit,
+  CustomFixedFee, CustomFeeLimit, TopicInfoQuery,
 } from "@hiero-ledger/sdk";
 
 dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)), quiet: true });
@@ -64,12 +69,18 @@ try {
   clientB = Client.forTestnet().setOperator(b.id, b.key);
   console.log("objector B:", b.id.toString());
 
+  // 2b. Agent G: stands in for the Docket agent. Funded only for network fees, never for the 2 HBAR fee.
+  const g = await newAccount(1);
+  const clientG = Client.forTestnet().setOperator(g.id, g.key);
+  console.log("agent G (fee-exempt):", g.id.toString());
+
   // 3. Topic owned by A that charges 2 HBAR per message, paid to C. Fee schedule key must be set now.
   const fee = new CustomFixedFee().setHbarAmount(new Hbar(FEE_HBAR)).setFeeCollectorAccountId(c.id);
   const topicTx = await new TopicCreateTransaction()
     .setTopicMemo("docket-check4 objections")
     .setFeeScheduleKey(aKey.publicKey)
     .setCustomFees([fee])
+    .setFeeExemptKeys([g.key.publicKey])
     .execute(clientA);
   const topicId = (await topicTx.getReceipt(clientA)).topicId;
   console.log("paid topic:", topicId.toString());
@@ -92,20 +103,43 @@ try {
   const subReceipt = await sub.getReceipt(clientB);
   console.log("paid message status:", subReceipt.status.toString(), "tx:", sub.transactionId.toString());
 
-  // 6. Independent evidence from the mirror node.
+  // 6. Exempt path: G submits with NO fee cap. If exemption failed, the uncapped 2 HBAR fee would be charged.
+  let exemptSub = null, exemptStatus;
+  try {
+    exemptSub = await new TopicMessageSubmitTransaction().setTopicId(topicId)
+      .setMessage("agent G: ruling posted, no fee expected").execute(clientG);
+    exemptStatus = (await exemptSub.getReceipt(clientG)).status.toString();
+  } catch (e) { exemptStatus = e.status?.toString() ?? e.message; }
+  clientG.close();
+  console.log("exempt message status:", exemptStatus);
+
+  // 7. The topic itself must list G's key (read back from the network, not from our own request).
+  const info = await new TopicInfoQuery().setTopicId(topicId).execute(clientA);
+  const exemptListed = (info.feeExemptKeys ?? []).some((k) => k.toString() === g.key.publicKey.toString());
+
+  // 8. Independent evidence from the mirror node.
   const tx = (await mirror(`/transactions/${mirrorTxId(sub.transactionId)}`)).transactions?.[0] ?? {};
   const fees = tx.assessed_custom_fees ?? [];
   const paid = fees.find((f) => f.collector_account_id === c.id.toString() && Number(f.amount) === FEE_TINYBAR
     && (f.effective_payer_account_ids ?? []).includes(b.id.toString()));
+  const gTx = exemptSub
+    ? (await mirror(`/transactions/${mirrorTxId(exemptSub.transactionId)}`)).transactions?.[0] ?? {} : {};
+  const gFees = (gTx.assessed_custom_fees ?? []).filter((f) => f.collector_account_id === c.id.toString());
+  const gCreditToC = (gTx.transfers ?? []).filter((t) => t.account === c.id.toString() && Number(t.amount) > 0);
+  const exemptOk = gTx.result === "SUCCESS" && exemptListed && gFees.length === 0 && gCreditToC.length === 0;
 
   Object.assign(result, {
     treasuryA: aId.toString(), objectorB: b.id.toString(), collectorC: c.id.toString(),
     topic: topicId.toString(), topicCreateTx: topicTx.transactionId.toString(),
     lowCapResult: lowCap, paidTx: sub.transactionId.toString(), mirrorResult: tx.result,
     assessedCustomFees: fees,
+    agentG: g.id.toString(), exemptKeyListed: exemptListed, exemptStatus,
+    exemptTx: exemptSub?.transactionId.toString() ?? null, exemptMirrorResult: gTx.result ?? null,
+    exemptAssessedFeesToC: gFees, exemptCreditsToC: gCreditToC, exemptPass: exemptOk,
+    hashscanExemptTx: gTx.consensus_timestamp ? `https://hashscan.io/testnet/transaction/${gTx.consensus_timestamp}` : null,
     hashscanTopic: `https://hashscan.io/testnet/topic/${topicId.toString()}`,
     hashscanPaidTx: `https://hashscan.io/testnet/transaction/${tx.consensus_timestamp ?? ""}`,
-    pass: Boolean(paid) && lowCap !== "NOT refused" && tx.result === "SUCCESS",
+    pass: Boolean(paid) && lowCap !== "NOT refused" && tx.result === "SUCCESS" && exemptOk,
   });
 } catch (e) {
   Object.assign(result, { pass: false, error: e.message ?? String(e) });
