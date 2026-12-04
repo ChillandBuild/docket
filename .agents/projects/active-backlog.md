@@ -14,7 +14,7 @@
 | Decide whether to bring over the rw-checks chain scripts and the submission checklist | Medium | Deferred by owner 2026-12-04 |
 | Create the env variable list | Low | Done 2026-12-04 (`env.example` at the root; README and TEAM_PLAN point at it) |
 | Add a GitHub remote; the repo must be public by submission | Low | Remote done 2026-12-04 (ChillandBuild/docket, private); make public at S5 |
-| Check 5: choose how an objector's ENS name lists their Hedera account (custom `hedera.account` text record vs ENSIP-28), then write `parseHederaAccount` in check5-ensv2.mjs | High | Open (B, before S1) |
+| Check 5: choose how an objector's ENS name lists their Hedera account (custom `hedera.account` text record vs ENSIP-28), then write `parseHederaAccount` in check5-ensv2.mjs | High | Done 2026-12-05: text record, strict parse (check5-parse.mjs); Check 5 PASS |
 | PRD §8.3 `lower_ceiling` carries `newMinAmountOut`: tightening means a HIGHER minimum output, so the name reads backwards. Types are locked: raise with A at a sync point, don't edit | Medium | Open (tell A) |
 | B's part of packages/agent: src/brain (tighten-only guard with hostile tests, B2a; then the judge, B2b), then src/ens and src/api. A's S1 merge already created the package (vitest, src/shared/types.ts, src/hedera, src/scenario) | High | Open, waiting for owner's go |
 
