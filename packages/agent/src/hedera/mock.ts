@@ -110,3 +110,26 @@ export function createMockHedera(): HederaModule & { state: { log: LogEntry[]; p
     },
   };
 }
+
+/** Fixed live-verdict inputs shaped like liveVerdictInputs(), from real mainnet reads on Dec 4 (HBAR ≈ $0.05). */
+export async function mockLiveVerdictInputs(): Promise<import("./market.js").LiveVerdictInputs> {
+  const m = createMockHedera();
+  const readAt = now();
+  const market = (tokenId: string, pair: string, reserveToken: string, reserveHbar: string, priceHbar: number) => ({
+    tokenId, network: "mainnet" as const, priceHbar, priceUsd: priceHbar * 0.05, hbarUsd: 0.05, pair: pair as `0x${string}`,
+    reserveToken, reserveHbar, liquidityUsd: 2 * (Number(reserveHbar) / 1e8) * 0.05, source: "saucerswap-v1" as const, readAt,
+  });
+  const usdcHtsAudit = await m.auditToken("0.0.1055459", "mainnet");
+  return {
+    usdcHts: {
+      audit: { ...usdcHtsAudit, name: "USD Coin (Hashport bridged)", symbol: "USDC[hts]", keys: { ...usdcHtsAudit.keys, freeze: "absent", wipe: "absent" } },
+      market: market("0.0.1055459", "0x10585CE05ee668023315Db1D41037335415f6EEb", "383862604", "355323627056", 9.2565),
+    },
+    usdcNative: {
+      audit: await m.auditToken("0.0.456858", "mainnet"),
+      market: market("0.0.456858", "0xdB34c1Ef944883f0e5A2fC18B6C1978B088bD31d", "191531146950", "393804843772263", 20.561),
+    },
+    mirror: "https://mainnet.mirrornode.hedera.com/api/v1",
+    readAt,
+  };
+}
