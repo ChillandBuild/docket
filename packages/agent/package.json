@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Docket agent: Hedera module (A), brain, ENS and API (B). Every tx:* and setup:* script sends real testnet transactions.",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -21,6 +23,7 @@
     "tx:objection-e2e": "tsx scripts/objection-e2e.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
     "@hiero-ledger/sdk": "2.91.0",
     "dotenv": "18.0.10",
     "viem": "2.58.8"
