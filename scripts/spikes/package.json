@@ -5,7 +5,10 @@
   "description": "Docket gate checks 1-5 (Hedera testnet + Sepolia ENSv2). Each tx:* script sends real testnet transactions.",
   "scripts": {
     "build:check1": "cd check1 && forge build",
+    "build:check2": "cd check2 && forge build",
     "tx:check1": "node check1-hip1215.mjs",
+    "tx:check2": "node check2-scheduled-swap.mjs",
+    "tx:check3": "node check3-usdx-pool.mjs",
     "tx:check4": "node check4-hip991.mjs",
     "tx:check5-parent": "node check5-register-parent.mjs",
     "tx:check5": "node check5-ensv2.mjs"
