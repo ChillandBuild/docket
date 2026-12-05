@@ -9,7 +9,7 @@
 import { hedera, submitObjection, type ObjectionRead } from "../hedera/index.js";
 import { deployments, mirror, named } from "../hedera/config.js";
 import { resolveHederaAccount } from "../ens/index.js";
-import { gatherEvidence, judgeObjection, type JudgeEvidence } from "./judge.js";
+import { gatherEvidence, judgeObjection, readHoldings } from "./judge.js";
 import { pickJudgeModel } from "./gateway.js";
 import type { Plan } from "../shared/types.js";
 
@@ -34,19 +34,6 @@ const plan: Plan = {
   ],
   audits: [],
 };
-
-/** Freeze status of each account for the plan's token, from the mirror node. A failed read is left out. */
-async function readFreeze(accounts: string[], token: string): Promise<JudgeEvidence["accountFreeze"]> {
-  const out: JudgeEvidence["accountFreeze"] = [];
-  for (const account of accounts) {
-    try {
-      const r = await mirror<{ tokens: { token_id: string; freeze_status: string }[] }>("testnet", `/accounts/${account}/tokens?token.id=${token}`);
-      const rel = r.tokens.find((t) => t.token_id === token);
-      if (rel && (rel.freeze_status === "FROZEN" || rel.freeze_status === "UNFROZEN")) out.push({ account, token, frozen: rel.freeze_status === "FROZEN" });
-    } catch { /* not listed → the judge sees it as unavailable */ }
-  }
-  return out;
-}
 
 /**
  * Admission (PRD §9 rule 3, CLAUDE.md rule 4): may this objection be judged at all?
@@ -89,7 +76,7 @@ if (refused) process.exit(0);
 
 // 4. evidence, then Claude
 const evidence = await gatherEvidence(hedera, plan, d.saucerswapV1?.pairUsdxWhbar?.id ?? null);
-evidence.accountFreeze = await readFreeze([attackerA, attackerB], usdx);
+evidence.accountFreeze = await readHoldings(<T,>(path: string) => mirror<T>("testnet", path), [attackerA, attackerB], usdx);
 evidence.unavailable = evidence.unavailable.filter((u) => !u.startsWith("account freeze"));
 console.log(`4 evidence freeze ${JSON.stringify(evidence.accountFreeze)}; unavailable ${JSON.stringify(evidence.unavailable)}`);
 const judge = pickJudgeModel();

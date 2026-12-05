@@ -22,8 +22,8 @@ export interface JudgeEvidence {
   audits: TokenAudit[];
   pool: PoolState | null;
   checkpoints: CheckpointEvent[];
-  /** Freeze status per account for the plan's token. Waiting on A: the Hedera module has no freeze read yet. */
-  accountFreeze: { account: string; token: string; frozen: boolean }[];
+  /** Freeze status and balance (token base units) per account, from the mirror node (readHoldings). */
+  accountFreeze: { account: string; token: string; frozen: boolean; balance?: string }[];
   readAt: string;
   /** Reads that failed, so the model knows what it could not see. */
   unavailable: string[];
@@ -203,6 +203,32 @@ export async function gatherEvidence(h: Pick<HederaModule, "auditToken" | "poolS
     readAt: new Date().toISOString(),
     unavailable,
   };
+}
+
+/** Mirror-node GET for a path under /api/v1, e.g. config.ts's mirror bound to "testnet". Injected for tests. */
+export type MirrorGet = <T>(path: string) => Promise<T>;
+
+/**
+ * Freeze status and balance of each account for one token, from the mirror node. The caller picks the
+ * accounts in code (the plan's, the staged cast): never from objection text, so it can't steer the reads.
+ * An account whose read fails, or that isn't associated with the token, is left out (the judge then can't
+ * use it as proof).
+ */
+export async function readHoldings(get: MirrorGet, accounts: string[], token: string): Promise<JudgeEvidence["accountFreeze"]> {
+  const out: JudgeEvidence["accountFreeze"] = [];
+  for (const account of accounts) {
+    try {
+      const r = await get<{ tokens?: { token_id?: string; freeze_status?: string; balance?: number | string }[] }>(
+        `/accounts/${encodeURIComponent(account)}/tokens?token.id=${encodeURIComponent(token)}`);
+      const rel = r.tokens?.find((t) => t.token_id === token);
+      if (!rel || (rel.freeze_status !== "FROZEN" && rel.freeze_status !== "UNFROZEN")) continue;
+      const bal = rel.balance;
+      const balance = typeof bal === "number" && Number.isSafeInteger(bal) && bal >= 0 ? String(bal)
+        : typeof bal === "string" && /^\d+$/.test(bal) ? bal : undefined;
+      out.push({ account, token, frozen: rel.freeze_status === "FROZEN", ...(balance !== undefined && { balance }) });
+    } catch { /* left out: unavailable, never guessed */ }
+  }
+  return out;
 }
 
 /** The real model: Claude through the Anthropic SDK. Reads ANTHROPIC_API_KEY from the environment. */
