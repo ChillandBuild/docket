@@ -10,6 +10,7 @@ import { hedera, submitObjection, type ObjectionRead } from "../hedera/index.js"
 import { deployments, mirror, named } from "../hedera/config.js";
 import { resolveHederaAccount } from "../ens/index.js";
 import { gatherEvidence, judgeObjection, readHoldings } from "./judge.js";
+import { admit } from "./admit.js";
 import { pickJudgeModel } from "./gateway.js";
 import type { Plan } from "../shared/types.js";
 
@@ -35,18 +36,6 @@ const plan: Plan = {
   audits: [],
 };
 
-/**
- * Admission (PRD §9 rule 3, CLAUDE.md rule 4): may this objection be judged at all?
- * Returns null to admit it, or the reason it is refused unread.
- */
-async function admit(o: ObjectionRead): Promise<string | null> {
-  if (o.malformed) return "not the agreed JSON body";
-  const listed = await resolveHederaAccount(o.ensName); // live, through the Universal Resolver; null on any error
-  if (listed === null) return "the objector's ENS name lists no valid hedera.account";
-  if (listed !== o.payer) return "the payer is not the account the objector's ENS name lists";
-  return null;
-}
-
 // 1. bot1 posts one objection as kavya-bot.docket.eth
 const bot1 = named("DOCKET_BOT1");
 const last = await mirror<{ messages: { sequence_number: number }[] }>("testnet", `/topics/${topicId}/messages?order=desc&limit=1`);
@@ -70,7 +59,7 @@ if (!o) throw new Error(`seq ${sent.seq} not on the mirror node after 30 s`);
 console.log(`2 read     payer ${o.payer} fee ${Number(o.feePaidTinybar) / 1e8} HBAR as "${o.ensName}"`);
 
 // 3. admission
-const refused = await admit(o);
+const refused = await admit(o, resolveHederaAccount, BigInt(Math.round((d.topics.objections?.feeHbar ?? 2) * 1e8)));
 console.log(`3 admit    ${refused ? `REFUSED: ${refused}` : "admitted"}`);
 if (refused) process.exit(0);
 
