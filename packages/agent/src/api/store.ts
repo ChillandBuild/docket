@@ -1,0 +1,232 @@
+// Case views for the API, rebuilt from the public HCS log (the lifecycle writes every step there).
+// Nothing is kept only in memory: a restart loses nothing, and the page shows exactly the public record.
+// Entries are data written by our own agent, but parsing stays defensive: unknown shapes are skipped.
+import type { MirrorGet } from "../brain/judge.js";
+import { MAX_UPHELD_PAYOUTS } from "../brain/lifecycle.js";
+import type { LogEntry, Mode, Plan, Ruling } from "../shared/types.js";
+
+export type CaseStatus = "open" | "closed" | "scheduled" | "done";
+
+export interface CaseSummary {
+  id: string;
+  mode: Mode;
+  ensName: string;
+  status: CaseStatus;
+  expiresAt: number;
+}
+
+export interface ObjectionView {
+  seq: number;
+  payer: string;
+  ensName: string;
+  txId: string;
+  link: string;
+  ruling: Ruling | null;
+  payout: { paid: boolean; txId?: string; link?: string; reason?: string } | null;
+  changeBlocked: string | null;
+}
+
+export interface CheckpointView {
+  index: number;
+  kind: "passed" | "failed";
+  codeName?: string;
+  amountIn?: string;
+  amountOut?: string;
+  link: string;
+}
+
+export interface CaseDetail extends CaseSummary {
+  plan: Plan | null; // as opened (null for cases logged before the plan was)
+  finalConditions: Plan["conditions"] | null; // after every upheld ruling, as booked
+  audits: Plan["audits"];
+  objections: ObjectionView[];
+  payoutsLeft: number;
+  schedule: { link: string; booked: { index: number; fireAt: number }[]; ok: boolean } | null;
+  checkpoints: CheckpointView[];
+  links: { ensRegistration: string[]; logTopic: string; objectionTopic: string | null };
+  logSeqs: number[]; // HCS log sequence numbers this view was built from
+}
+
+/** A log entry plus where it sits on the log topic. */
+export interface LoggedEntry extends LogEntry {
+  logSeq: number;
+  consensusAt: string;
+}
+
+const CASE_RE = /^case-\d{4,8}$/;
+const hashscanTx = (id: string) => `https://hashscan.io/testnet/transaction/${id}`;
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+interface MirrorMessage {
+  sequence_number: number;
+  consensus_timestamp: string;
+  message: string;
+  chunk_info?: { initial_transaction_id?: { account_id?: string; transaction_valid_start?: string }; number?: number; total?: number } | null;
+}
+
+/** Decode a page of topic messages into log entries, joining chunked messages. Incomplete chunk sets wait. */
+export function decodeLog(messages: MirrorMessage[]): LoggedEntry[] {
+  const out: LoggedEntry[] = [];
+  const parts = new Map<string, MirrorMessage[]>();
+  const push = (text: string, first: MirrorMessage) => {
+    try {
+      const e = obj(JSON.parse(text));
+      if (typeof e.kind === "string" && typeof e.caseId === "string") {
+        out.push({ kind: e.kind as LogEntry["kind"], caseId: e.caseId, at: str(e.at) ?? "", data: e.data, logSeq: first.sequence_number, consensusAt: first.consensus_timestamp });
+      }
+    } catch { /* not ours or not JSON: skipped */ }
+  };
+  for (const m of [...messages].sort((a, b) => a.sequence_number - b.sequence_number)) {
+    const total = m.chunk_info?.total ?? 1;
+    if (total <= 1) {
+      push(Buffer.from(m.message, "base64").toString("utf8"), m);
+      continue;
+    }
+    const id = `${m.chunk_info?.initial_transaction_id?.account_id}@${m.chunk_info?.initial_transaction_id?.transaction_valid_start}`;
+    const set = [...(parts.get(id) ?? []), m];
+    parts.set(id, set);
+    if (set.length === total) {
+      const ordered = set.sort((a, b) => (a.chunk_info?.number ?? 0) - (b.chunk_info?.number ?? 0));
+      push(Buffer.concat(ordered.map((c) => Buffer.from(c.message, "base64"))).toString("utf8"), ordered[0]!);
+      parts.delete(id);
+    }
+  }
+  return out.sort((a, b) => a.logSeq - b.logSeq);
+}
+
+/** Fold one case's entries (oldest first) into its detail view. `nowS` decides open vs closed. */
+export function buildCase(caseId: string, entries: LoggedEntry[], nowS: number, logTopic: string): CaseDetail | null {
+  const mine = entries.filter((e) => e.caseId === caseId);
+  // A case re-opened under the same id (a re-run) starts over from its latest CASE_OPENED.
+  const lastOpen = mine.map((e) => e.kind).lastIndexOf("CASE_OPENED");
+  if (lastOpen < 0) return null;
+  const run = mine.slice(lastOpen);
+  const opened = obj(run[0]!.data);
+  const plan = (opened.plan && typeof opened.plan === "object" ? opened.plan : null) as Plan | null;
+  const expiresAt = num(opened.expiry) ?? 0;
+
+  const objections = new Map<number, ObjectionView>();
+  const view = (seq: number): ObjectionView => {
+    let v = objections.get(seq);
+    if (!v) objections.set(seq, (v = { seq, payer: "", ensName: "", txId: "", link: "", ruling: null, payout: null, changeBlocked: null }));
+    return v;
+  };
+  let closed: Record<string, unknown> | null = null;
+  let schedule: CaseDetail["schedule"] = null;
+  const checkpoints: CheckpointView[] = [];
+
+  for (const e of run) {
+    const d = obj(e.data);
+    const seq = num(d.seq);
+    switch (e.kind) {
+      case "OBJECTION":
+        if (seq === undefined) break;
+        Object.assign(view(seq), { payer: str(d.payer) ?? "", ensName: str(d.ensName) ?? "", txId: str(d.txId) ?? "" });
+        view(seq).link = view(seq).txId ? hashscanTx(view(seq).txId) : "";
+        break;
+      case "RULING":
+      case "REFUSED":
+        if (seq !== undefined && typeof d.verdict === "string") view(seq).ruling = d as unknown as Ruling;
+        break;
+      case "PAYOUT":
+        if (seq !== undefined) view(seq).payout = { paid: d.paid === true, txId: str(d.txId), link: str(d.link), reason: str(d.reason) };
+        break;
+      case "CHANGE_BLOCKED":
+        if (seq !== undefined) view(seq).changeBlocked = str(d.reason) ?? "blocked";
+        break;
+      case "CASE_CLOSED":
+        closed = d;
+        break;
+      case "PLAN_SCHEDULED": {
+        const booked = Array.isArray(d.scheduled) ? d.scheduled : Array.isArray(d.bookedOnChain) ? d.bookedOnChain : [];
+        schedule = {
+          ok: d.ok !== false,
+          link: str(d.link) ?? "",
+          booked: booked.map((b) => obj(b)).filter((b) => num(b.index) !== undefined).map((b) => ({ index: num(b.index)!, fireAt: num(b.fireAt) ?? 0 })),
+        };
+        break;
+      }
+      case "CHECKPOINT":
+        if (num(d.index) !== undefined && (d.kind === "passed" || d.kind === "failed")) {
+          checkpoints.push({ index: num(d.index)!, kind: d.kind, codeName: str(d.codeName), amountIn: str(d.amountIn), amountOut: str(d.amountOut), link: str(d.link) ?? "" });
+        }
+        break;
+    }
+  }
+
+  const sched = schedule as CaseDetail["schedule"];
+  const status: CaseStatus =
+    sched && sched.booked.length > 0 && sched.booked.every((b) => checkpoints.some((c) => c.index === b.index)) ? "done"
+      : sched && sched.booked.length > 0 ? "scheduled"
+        : closed || nowS >= expiresAt ? "closed" : "open";
+  const paid = [...objections.values()].filter((o) => o.payout?.paid).length;
+  const closedData = closed as Record<string, unknown> | null;
+
+  return {
+    id: caseId,
+    mode: plan?.mode ?? "crisis",
+    ensName: str(opened.name) ?? `${caseId}.docket.eth`,
+    status,
+    expiresAt,
+    plan,
+    finalConditions: (closedData?.conditions as Plan["conditions"] | undefined) ?? null,
+    audits: plan?.audits ?? [],
+    objections: [...objections.values()].sort((a, b) => a.seq - b.seq),
+    payoutsLeft: Math.max(0, MAX_UPHELD_PAYOUTS - paid),
+    schedule: sched,
+    checkpoints,
+    links: {
+      ensRegistration: Array.isArray(opened.txs) ? opened.txs.filter((t): t is string => typeof t === "string") : [],
+      logTopic: `https://hashscan.io/testnet/topic/${logTopic}`,
+      objectionTopic: str(opened.topic) ? `https://hashscan.io/testnet/topic/${str(opened.topic)}` : null,
+    },
+    logSeqs: run.map((e) => e.logSeq),
+  };
+}
+
+export function summarize(c: CaseDetail): CaseSummary {
+  return { id: c.id, mode: c.mode, ensName: c.ensName, status: c.status, expiresAt: c.expiresAt };
+}
+
+/** Reads the whole log topic through the mirror node (paged), cached for `ttlMs`. */
+export class CaseStore {
+  private cache: { at: number; entries: LoggedEntry[] } | null = null;
+  constructor(
+    private readonly mirrorGet: MirrorGet,
+    readonly logTopic: string,
+    private readonly ttlMs = 5000,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  async entries(): Promise<LoggedEntry[]> {
+    if (this.cache && this.now() - this.cache.at < this.ttlMs) return this.cache.entries;
+    const messages: MirrorMessage[] = [];
+    let path: string | null = `/topics/${encodeURIComponent(this.logTopic)}/messages?order=asc&limit=100`;
+    for (let page = 0; path && page < 50; page++) {
+      const r: { messages?: MirrorMessage[]; links?: { next?: string | null } } = await this.mirrorGet(path);
+      messages.push(...(r.messages ?? []));
+      path = r.links?.next ? r.links.next.replace(/^\/api\/v1/, "") : null;
+    }
+    const entries = decodeLog(messages);
+    this.cache = { at: this.now(), entries };
+    return entries;
+  }
+
+  async list(): Promise<CaseSummary[]> {
+    const entries = await this.entries();
+    const ids = [...new Set(entries.filter((e) => e.kind === "CASE_OPENED" && CASE_RE.test(e.caseId)).map((e) => e.caseId))];
+    const nowS = Math.floor(this.now() / 1000);
+    return ids
+      .map((id) => buildCase(id, entries, nowS, this.logTopic))
+      .filter((c): c is CaseDetail => c !== null)
+      .map(summarize)
+      .sort((a, b) => b.expiresAt - a.expiresAt);
+  }
+
+  async get(caseId: string): Promise<CaseDetail | null> {
+    if (!CASE_RE.test(caseId)) return null;
+    return buildCase(caseId, await this.entries(), Math.floor(this.now() / 1000), this.logTopic);
+  }
+}
