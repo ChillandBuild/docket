@@ -66,7 +66,9 @@ export function createApi(deps: ApiDeps): Server {
     }
     if (method === "GET" && path === "/api/replays") return sendJson(res, 200, await deps.replays());
     if (method === "GET" && path === "/api/verdict/live") return sendJson(res, 200, await deps.liveVerdict());
-    if (method === "GET" && path === "/api/health") return sendJson(res, 200, await deps.health());
+    if (method === "GET" && (path === "/api/health" || path === "/health")) return sendJson(res, 200, await deps.health());
+    // Railway's health check (railway.json healthcheckPath "/"): the process is up. Health details are at /api/health.
+    if (method === "GET" && path === "/") return sendJson(res, 200, { service: "docket agent", api: "/api", testnet: true });
     throw new HttpError(404, "not found");
   };
 

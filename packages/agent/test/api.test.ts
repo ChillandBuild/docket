@@ -170,6 +170,8 @@ describe("routes", () => {
     expect(other.headers.get("access-control-allow-origin")).toBeNull();
     expect(await other.json()).toEqual({ status: "ok" });
     expect((await fetch(`${base}/api/cases/case-0099`)).status).toBe(404);
+    expect((await fetch(`${base}/`)).status).toBe(200); // Railway's health check path
+    expect(await (await fetch(`${base}/health`)).json()).toEqual({ status: "ok" });
     expect((await fetch(`${base}/api/cases/..%2f..%2fetc`)).status).toBe(404);
   });
 

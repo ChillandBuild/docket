@@ -9,6 +9,7 @@ import { parentName } from "../ens/index.js";
 import { submitObjection } from "../hedera/index.js";
 import { deployments, mirror, named } from "../hedera/config.js";
 import { health } from "../hedera/health.js";
+import { alertText, shouldAlert, type AlertState } from "../hedera/monitor.js";
 import { liveVerdictInputs } from "../hedera/market.js";
 import { runStagedCase } from "../brain/staged-case.js";
 import { ObjectionDesk, type SubmitAsGuest } from "./objections.js";
@@ -52,7 +53,34 @@ const server = createApi({
   log: say,
 });
 
-const port = Number(process.env.PORT ?? 8787);
+// A10 alerts in this same process (so Railway runs one service): A's alert rules (src/hedera/monitor.ts) on a
+// timer. `||` not `??`: a blank setting means "use the default", never 0 (env.example explains why).
+const WEBHOOK = process.env.DISCORD_WEBHOOK_URL || "";
+const ALERT_EVERY_MS = (Number(process.env.MONITOR_INTERVAL_MIN) || 10) * 60_000;
+const WHERE = process.env.RAILWAY_PUBLIC_DOMAIN || process.env.MONITOR_NAME || "local";
+let alertState: AlertState | null = null;
+const alertTick = async () => {
+  try {
+    const h = await health();
+    const now = Date.now();
+    if (shouldAlert(alertState, h.status, now)) {
+      const content = alertText(h.status, h.checks, WHERE);
+      if (WEBHOOK) {
+        const r = await fetch(WEBHOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ content }) });
+        if (!r.ok) say(`discord webhook: HTTP ${r.status}`);
+      } else say(`[alert, no webhook] health ${h.status}`);
+      alertState = { level: h.status, lastAlertAt: now };
+    } else if (!alertState || alertState.level !== h.status) {
+      alertState = { level: h.status, lastAlertAt: alertState?.lastAlertAt ?? null };
+    }
+  } catch (e) {
+    say(`health read failed: ${e instanceof Error ? e.message : String(e)}`);
+  }
+};
+void alertTick();
+setInterval(() => void alertTick(), ALERT_EVERY_MS);
+
+const port = Number(process.env.PORT) || 8787;
 server.listen(port, () => say(`agent API on http://localhost:${port}/api (page origin ${process.env.DOCKET_PAGE_ORIGIN ?? "http://localhost:3000"})`));
 
 const [caseId, minutes] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
