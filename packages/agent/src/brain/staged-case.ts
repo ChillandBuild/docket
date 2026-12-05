@@ -8,7 +8,8 @@
 import { closeCase, openCase, resolveHederaAccount } from "../ens/index.js";
 import { hedera, submitObjection } from "../hedera/index.js";
 import { deployments, mirror, named, treasury } from "../hedera/config.js";
-import { pickJudgeModel } from "./gateway.js";
+import { pickJudgeModel, pickPlannerModel } from "./gateway.js";
+import { planCase } from "./planner.js";
 import { PAYOUT_TINYBAR, runCase, type CaseDeps, type CaseResult } from "./lifecycle.js";
 import type { Plan } from "../shared/types.js";
 
@@ -37,18 +38,27 @@ export async function runStagedCase(caseId: string, windowMinutes: number, withB
   say(`treasury ${treasuryId} holds ${Number(bal) / 1e8} HBAR (needs ≥ ${Number(need) / 1e8}); judge ${judge.label}`);
   if (bal < need) throw new Error("treasury too low for 3 payouts; top it up first");
 
-  // STAGED crisis plan: buy USDX with HBAR once attacker A is frozen. It forgets attacker B on purpose.
-  const fireAt = Math.floor(Date.now() / 1000) + windowMinutes * 60 + 120;
-  const plan: Plan = {
-    caseId, mode: "crisis", thesis: "STAGED crisis: buy back USDX below $0.80 once the attackers are frozen",
-    tokenIn: "HBAR", tokenOut: usdx, budget: "100000000",
-    conditions: { token: usdx, mustBeFrozen: [attackerA], maxTotalSupply: "0", reserveToken: null, reserveAccount: null, minReserve: "0", requiredKeys: 12 },
-    checkpoints: [
-      { fireAt, amountIn: "50000000", minAmountOut: "1500000" },
-      { fireAt: fireAt + 60, amountIn: "50000000", minAmountOut: "1500000" },
-    ],
-    audits: [],
-  };
+  // The plan: the planner (model proposes, code bounds; baseline if no model). It is told only what the agent
+  // knows: the issuer froze attacker A. Attacker B's quiet transfer is what an objector has to bring.
+  const closesAt = Math.floor(Date.now() / 1000) + windowMinutes * 60;
+  const [token, pool] = await Promise.all([
+    hedera.auditToken(usdx, "testnet"),
+    d.saucerswapV1?.pairUsdxWhbar?.id ? hedera.poolState(d.saucerswapV1.pairUsdxWhbar.id).catch(() => null) : Promise.resolve(null),
+  ]);
+  const planner = pickPlannerModel();
+  const planned = await planCase({
+    caseId, mode: "crisis", token, pool,
+    budgetCapTinybar: 100_000_000n, // STAGED demo budget: 1 HBAR
+    ceilingUsd: 0.8,
+    knownAccounts: [{ id: attackerA, note: "STAGED attacker: minted unbacked USDX and sold it; the issuer froze it" }],
+    requiredFrozen: [attackerA],
+    closesAt,
+    situation: `STAGED crisis: an attacker minted unbacked USDX and sold it into the pool; the issuer froze the attacker (${attackerA}). USDX trades at ${pool ? `$${pool.priceUsd.toFixed(3)}` : "an unknown price"}. Treasury policy: buy USDX back below $0.80 with at most 1 HBAR.`,
+  }, planner?.model ?? null);
+  const plan: Plan = { ...planned.plan, thesis: `STAGED crisis: ${planned.plan.thesis}`.slice(0, 280) };
+  say(`plan by ${planned.source === "model" ? planner!.label : "the code baseline (no planner model)"}: ${plan.thesis}`);
+  for (const r of planned.reasons) say(`  reason: ${r}`);
+  for (const a of planned.adjustments) say(`  code adjusted: ${a}`);
 
   const postBots = async (): Promise<void> => {
     const tag = `[${caseId}] STAGED:`;
@@ -87,6 +97,7 @@ export async function runStagedCase(caseId: string, windowMinutes: number, withB
     poolId: d.saucerswapV1?.pairUsdxWhbar?.id ?? null, windowSeconds: windowMinutes * 60,
     records: { "docket.thesis": plan.thesis, "docket.mode": "crisis", "docket.topic": topic.id, "docket.fee": `${topic.feeHbar} HBAR` },
     holdingsAccounts: [attackerA, attackerB],
+    planNote: { source: planned.source, model: planned.source === "model" ? planner!.label : null, reasons: planned.reasons, adjustments: planned.adjustments },
   });
   await bots;
   return result;

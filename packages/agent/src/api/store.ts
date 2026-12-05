@@ -29,6 +29,7 @@ export interface ObjectionView {
 }
 
 export interface CheckpointView {
+  revision: number; // which booking of the case (0 first; a re-plan books 1, 2…)
   index: number;
   kind: "passed" | "failed";
   codeName?: string;
@@ -37,13 +38,25 @@ export interface CheckpointView {
   link: string;
 }
 
+export interface Schedule {
+  revision: number;
+  link: string;
+  booked: { index: number; fireAt: number }[];
+  ok: boolean;
+  replacesRevision: number | null;
+  conditions: Plan["conditions"] | null; // as booked (null in logs from before Dec 6)
+}
+
 export interface CaseDetail extends CaseSummary {
   plan: Plan | null; // as opened (null for cases logged before the plan was)
+  /** Who wrote the plan: the planner model (bounded by code) or the code baseline; null in logs before Dec 6. */
+  planner: { source: "model" | "baseline"; model: string | null; reasons: string[]; adjustments: string[] } | null;
   finalConditions: Plan["conditions"] | null; // after every upheld ruling, as booked
   audits: Plan["audits"];
   objections: ObjectionView[];
   payoutsLeft: number;
-  schedule: { link: string; booked: { index: number; fireAt: number }[]; ok: boolean } | null;
+  schedule: Schedule | null; // the latest booking
+  schedules: Schedule[]; // every booking, oldest first (a re-plan cancels one revision and books the next)
   checkpoints: CheckpointView[];
   links: { ensRegistration: string[]; logTopic: string; objectionTopic: string | null };
   objectionTopicId: string | null;
@@ -123,7 +136,7 @@ export function buildCase(caseId: string, entries: LoggedEntry[], nowS: number, 
     return v;
   };
   let closed: Record<string, unknown> | null = null;
-  let schedule: CaseDetail["schedule"] = null;
+  const schedules: Schedule[] = [];
   const checkpoints: CheckpointView[] = [];
 
   for (const e of run) {
@@ -150,24 +163,27 @@ export function buildCase(caseId: string, entries: LoggedEntry[], nowS: number, 
         break;
       case "PLAN_SCHEDULED": {
         const booked = Array.isArray(d.scheduled) ? d.scheduled : Array.isArray(d.bookedOnChain) ? d.bookedOnChain : [];
-        schedule = {
+        schedules.push({
+          revision: num(d.revision) ?? 0,
           ok: d.ok !== false,
           link: safeLink(d.link) ?? "",
           booked: booked.map((b) => obj(b)).filter((b) => num(b.index) !== undefined).map((b) => ({ index: num(b.index)!, fireAt: num(b.fireAt) ?? 0 })),
-        };
+          replacesRevision: num(d.replacesRevision) ?? null,
+          conditions: d.conditions && typeof d.conditions === "object" ? (d.conditions as Plan["conditions"]) : null,
+        });
         break;
       }
       case "CHECKPOINT":
         if (num(d.index) !== undefined && (d.kind === "passed" || d.kind === "failed")) {
-          checkpoints.push({ index: num(d.index)!, kind: d.kind, codeName: str(d.codeName), amountIn: str(d.amountIn), amountOut: str(d.amountOut), link: safeLink(d.link) ?? "" });
+          checkpoints.push({ revision: num(d.revision) ?? 0, index: num(d.index)!, kind: d.kind, codeName: str(d.codeName), amountIn: str(d.amountIn), amountOut: str(d.amountOut), link: safeLink(d.link) ?? "" });
         }
         break;
     }
   }
 
-  const sched = schedule as CaseDetail["schedule"];
+  const sched = schedules.at(-1) ?? null;
   const status: CaseStatus =
-    sched && sched.booked.length > 0 && sched.booked.every((b) => checkpoints.some((c) => c.index === b.index)) ? "done"
+    sched && sched.booked.length > 0 && sched.booked.every((b) => checkpoints.some((c) => c.revision === sched.revision && c.index === b.index)) ? "done"
       : sched && sched.booked.length > 0 ? "scheduled"
         : closed || nowS >= expiresAt ? "closed" : "open";
   const paid = [...objections.values()].filter((o) => o.payout?.paid).length;
@@ -180,11 +196,13 @@ export function buildCase(caseId: string, entries: LoggedEntry[], nowS: number, 
     status,
     expiresAt,
     plan,
-    finalConditions: (closedData?.conditions as Plan["conditions"] | undefined) ?? null,
+    planner: plannerNote(opened.planner),
+    finalConditions: sched?.conditions ?? (closedData?.conditions as Plan["conditions"] | undefined) ?? null,
     audits: plan?.audits ?? [],
     objections: [...objections.values()].sort((a, b) => a.seq - b.seq),
     payoutsLeft: Math.max(0, MAX_UPHELD_PAYOUTS - paid),
     schedule: sched,
+    schedules,
     checkpoints,
     links: {
       ensRegistration: Array.isArray(opened.txs) ? opened.txs.map(safeLink).filter((t): t is string => t !== undefined) : [],
@@ -211,6 +229,13 @@ export function objectionText(messageBase64: string): string {
   const clean = text.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, "").trim();
   const chars = [...clean];
   return chars.length > MAX_SHOWN_TEXT ? `${chars.slice(0, MAX_SHOWN_TEXT - 1).join("")}…` : clean;
+}
+
+function plannerNote(v: unknown): CaseDetail["planner"] {
+  const p = obj(v);
+  if (p.source !== "model" && p.source !== "baseline") return null;
+  const strings = (a: unknown) => (Array.isArray(a) ? a.filter((x): x is string => typeof x === "string").map((x) => x.slice(0, 280)).slice(0, 6) : []);
+  return { source: p.source, model: str(p.model) ?? null, reasons: strings(p.reasons), adjustments: strings(p.adjustments) };
 }
 
 export function summarize(c: CaseDetail): CaseSummary {

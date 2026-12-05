@@ -55,6 +55,8 @@ export interface CaseOptions {
   poolId: string | null;
   windowSeconds: number;
   records: CaseRecords;
+  /** How the plan was made (planner source, reasons, what code adjusted): logged with CASE_OPENED. */
+  planNote?: unknown;
   /** Accounts whose freeze status and balance the judge sees, chosen by code (never from objection text). */
   holdingsAccounts: string[];
   pollMs?: number;
@@ -105,7 +107,7 @@ export async function runCase(deps: CaseDeps, opts: CaseOptions): Promise<CaseRe
   const opened = await deps.ens.openCase(caseId, opts.records, openedAt + opts.windowSeconds);
   const expiry = opened.expiry;
   say(`open ${opened.name}, expires ${new Date(expiry * 1000).toISOString()}`);
-  await log("CASE_OPENED", { name: opened.name, expiry, topic: opts.topicId, fromSeq: startSeq + 1, txs: opened.txs.map((t) => t.etherscan), plan: opts.plan });
+  await log("CASE_OPENED", { name: opened.name, expiry, topic: opts.topicId, fromSeq: startSeq + 1, txs: opened.txs.map((t) => t.etherscan), plan: opts.plan, planner: opts.planNote ?? null });
 
   // 2. The trial: read, admit, rule, pay.
   let plan = opts.plan;
@@ -224,7 +226,7 @@ export async function runCase(deps: CaseDeps, opts: CaseOptions): Promise<CaseRe
   try {
     scheduled = await deps.hedera.openPlan(structuredClone(plan), 0);
     say(`scheduled ${scheduled.scheduled.length} checkpoint(s) ${scheduled.link}`);
-    await log("PLAN_SCHEDULED", { ...scheduled, shiftedBy: shift, mustBeFrozen: plan.conditions.mustBeFrozen });
+    await log("PLAN_SCHEDULED", { ...scheduled, shiftedBy: shift, mustBeFrozen: plan.conditions.mustBeFrozen, conditions: plan.conditions, checkpoints: plan.checkpoints });
   } catch (e) {
     // openPlan books checkpoint 0 and then one tx per further checkpoint, so it can fail with some booked.
     // Ask the chain what is really booked, log it, and watch that rather than nothing.
@@ -242,25 +244,116 @@ export async function runCase(deps: CaseDeps, opts: CaseOptions): Promise<CaseRe
   }
 
   // 5. Watch each booked checkpoint pass or fail.
-  const checkpoints: CheckpointEvent[] = [];
-  if (scheduled && scheduled.scheduled.length > 0 && opts.watchCheckpoints !== false) {
-    const revision = scheduled.revision;
-    const waiting = new Set(scheduled.scheduled.map((s) => s.index));
-    const deadline = Math.max(...scheduled.scheduled.map((s) => s.fireAt)) + CHECKPOINT_GRACE_SECONDS;
-    while (waiting.size > 0 && nowS() < deadline) {
-      const events = await deps.hedera.checkpointEvents(caseId).catch(() => [] as CheckpointEvent[]);
-      for (const e of events) {
-        if (e.revision !== revision || (e.kind !== "passed" && e.kind !== "failed")) continue;
-        if (e.index === undefined || !waiting.has(e.index)) continue;
-        waiting.delete(e.index);
-        checkpoints.push(e);
-        say(`checkpoint ${e.index} ${e.kind.toUpperCase()}${e.codeName ? ` ${e.codeName}` : ""} ${e.link}`);
-        await log("CHECKPOINT", { index: e.index, kind: e.kind, code: e.code, codeName: e.codeName, amountIn: e.amountIn, amountOut: e.amountOut, txHash: e.txHash, link: e.link });
-      }
-      if (waiting.size > 0) await sleep(opts.checkpointPollMs ?? 15_000);
-    }
-    if (waiting.size > 0) say(`no event yet for checkpoint(s) ${[...waiting].join(", ")} by the deadline`);
-  }
+  const checkpoints =
+    scheduled && opts.watchCheckpoints !== false
+      ? await watchCheckpoints(deps, caseId, scheduled, log, opts.checkpointPollMs ?? 15_000)
+      : [];
 
   return { caseId, name: opened.name, expiry, rulings, payouts, plan, scheduled, checkpoints, logFailures };
+}
+
+type Log = (kind: LogKind, data: unknown) => Promise<void>;
+
+/** Poll the contract's events until every booked checkpoint of this revision passed or failed (or a deadline). */
+export async function watchCheckpoints(
+  deps: Pick<CaseDeps, "hedera" | "nowMs" | "sleep" | "say">,
+  caseId: string,
+  scheduled: OpenPlanResult,
+  log: Log,
+  pollMs: number,
+): Promise<CheckpointEvent[]> {
+  const nowS = () => Math.floor((deps.nowMs ?? Date.now)() / 1000);
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const say = deps.say ?? (() => {});
+  const out: CheckpointEvent[] = [];
+  if (scheduled.scheduled.length === 0) return out;
+  const revision = scheduled.revision;
+  const waiting = new Set(scheduled.scheduled.map((s) => s.index));
+  const deadline = Math.max(...scheduled.scheduled.map((s) => s.fireAt)) + CHECKPOINT_GRACE_SECONDS;
+  while (waiting.size > 0 && nowS() < deadline) {
+    const events = await deps.hedera.checkpointEvents(caseId).catch(() => [] as CheckpointEvent[]);
+    for (const e of events) {
+      if (e.revision !== revision || (e.kind !== "passed" && e.kind !== "failed")) continue;
+      if (e.index === undefined || !waiting.has(e.index)) continue;
+      waiting.delete(e.index);
+      out.push(e);
+      say(`checkpoint ${e.index} (revision ${revision}) ${e.kind.toUpperCase()}${e.codeName ? ` ${e.codeName}` : ""} ${e.link}`);
+      await log("CHECKPOINT", {
+        revision, index: e.index, kind: e.kind, code: e.code, codeName: e.codeName, amountIn: e.amountIn, amountOut: e.amountOut, txHash: e.txHash, link: e.link,
+      });
+    }
+    if (waiting.size > 0) await sleep(pollMs);
+  }
+  if (waiting.size > 0) say(`no event yet for checkpoint(s) ${[...waiting].join(", ")} by the deadline`);
+  return out;
+}
+
+/**
+ * Re-plan a case after the facts changed (crisis step 9: the issuer froze the last holder and wiped the
+ * attacker): cancel the booked revision, book the next one, watch it. The new plan must be at least as strict
+ * as the old (same token and recipient, no new spending): code checks, the caller can't loosen through here.
+ */
+export async function replanCase(
+  deps: Pick<CaseDeps, "hedera" | "nowMs" | "sleep" | "say">,
+  opts: { old: Plan; next: Plan; fromRevision: number; watch?: boolean; checkpointPollMs?: number },
+): Promise<{ cancelled: string | null; scheduled: OpenPlanResult | null; checkpoints: CheckpointEvent[]; refused: string | null; logFailures: number }> {
+  const now = deps.nowMs ?? Date.now;
+  const say = deps.say ?? (() => {});
+  const caseId = opts.old.caseId;
+  let logFailures = 0;
+  const log: Log = async (kind, data) => {
+    try {
+      await deps.hedera.logToHcs({ kind, caseId, at: new Date(now()).toISOString(), data });
+    } catch (e) {
+      logFailures++;
+      say(`  log ${kind} FAILED: ${errMsg(e)}`);
+    }
+  };
+  const refused = looserReplan(opts.old, opts.next);
+  if (refused) {
+    await log("CHANGE_BLOCKED", { replan: true, reason: refused });
+    return { cancelled: null, scheduled: null, checkpoints: [], refused, logFailures };
+  }
+
+  let cancelled: string | null = null;
+  try {
+    const tx = await deps.hedera.cancelPlan(caseId, opts.fromRevision);
+    cancelled = tx.txId;
+    say(`cancelled revision ${opts.fromRevision} ${tx.link}`);
+  } catch (e) {
+    say(`cancel revision ${opts.fromRevision} failed: ${errMsg(e)} (it may have no checkpoints left; booking the next anyway)`);
+  }
+  const revision = opts.fromRevision + 1;
+  let scheduled: OpenPlanResult | null = null;
+  try {
+    scheduled = await deps.hedera.openPlan(structuredClone(opts.next), revision);
+    say(`booked revision ${revision}: ${scheduled.scheduled.length} checkpoint(s) ${scheduled.link}`);
+    await log("PLAN_SCHEDULED", { ...scheduled, replacesRevision: opts.fromRevision, cancelTx: cancelled, conditions: opts.next.conditions, checkpoints: opts.next.checkpoints });
+  } catch (e) {
+    say(`openPlan revision ${revision} failed: ${errMsg(e)}`);
+    await log("PLAN_SCHEDULED", { ok: false, revision, replacesRevision: opts.fromRevision, error: errMsg(e) });
+  }
+  const checkpoints =
+    scheduled && opts.watch !== false ? await watchCheckpoints(deps, caseId, scheduled, log, opts.checkpointPollMs ?? 15_000) : [];
+  return { cancelled, scheduled, checkpoints, refused: null, logFailures };
+}
+
+/** Why `next` would loosen `old` (null if it is at least as strict). Same rules as the guard, for a whole plan. */
+export function looserReplan(old: Plan, next: Plan): string | null {
+  if (next.caseId !== old.caseId) return "a re-plan must keep the case";
+  if (next.tokenIn !== old.tokenIn || next.tokenOut !== old.tokenOut || next.conditions.token !== old.conditions.token) return "a re-plan must keep the tokens";
+  if (BigInt(next.budget) > BigInt(old.budget)) return "a re-plan can't raise the budget";
+  const spend = (p: Plan) => p.checkpoints.reduce((s, c) => s + BigInt(c.amountIn), 0n);
+  if (spend(next) > spend(old)) return "a re-plan can't spend more in total";
+  const missing = old.conditions.mustBeFrozen.filter((a) => !next.conditions.mustBeFrozen.includes(a));
+  if (missing.length) return `a re-plan can't drop frozen accounts (${missing.join(", ")})`;
+  if ((next.conditions.requiredKeys & old.conditions.requiredKeys) !== old.conditions.requiredKeys) return "a re-plan can't drop required keys";
+  const oldCap = BigInt(old.conditions.maxTotalSupply);
+  const newCap = BigInt(next.conditions.maxTotalSupply);
+  if (oldCap > 0n && (newCap === 0n || newCap > oldCap)) return "a re-plan can't raise or remove the supply cap";
+  // Price: each new checkpoint must demand at least the old minimum output per HBAR spent (same or better price).
+  const rate = (c: Plan["checkpoints"][number]) => (BigInt(c.minAmountOut) * 10n ** 18n) / BigInt(c.amountIn);
+  const worstOld = old.checkpoints.reduce((m, c) => (rate(c) < m ? rate(c) : m), rate(old.checkpoints[0]!));
+  if (next.checkpoints.some((c) => rate(c) < worstOld)) return "a re-plan can't accept a worse price";
+  return null;
 }

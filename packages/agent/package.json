@@ -30,7 +30,9 @@
     "tx:rule-one-objection": "tsx src/brain/rule-one-objection.ts",
     "tx:run-case": "tsx src/brain/run-case.ts",
     "agent": "tsx src/api/main.ts",
-    "tx:ens-guests": "tsx src/ens/cli.ts guests"
+    "tx:ens-guests": "tsx src/ens/cli.ts guests",
+    "tx:replan-case": "tsx src/brain/replan-case.ts",
+    "plan:preview": "tsx src/brain/plan-preview.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",
