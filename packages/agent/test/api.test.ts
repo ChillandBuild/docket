@@ -164,6 +164,7 @@ describe("routes", () => {
     const r = await fetch(`${base}/api/cases/case-0003`, { headers: { origin: "https://docket.example" } });
     expect(r.status).toBe(200);
     expect(r.headers.get("access-control-allow-origin")).toBe("https://docket.example");
+    expect(r.headers.get("access-control-expose-headers")).toBe("retry-after"); // or the page can't show the 429 wait
     expect((await r.json()).status).toBe("done");
     const other = await fetch(`${base}/api/health`, { headers: { origin: "https://evil.example" } });
     expect(other.headers.get("access-control-allow-origin")).toBeNull();

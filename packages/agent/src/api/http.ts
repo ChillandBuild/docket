@@ -21,6 +21,8 @@ export function cors(req: IncomingMessage, res: ServerResponse, allowedOrigin: s
     res.setHeader("vary", "origin");
     res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
     res.setHeader("access-control-allow-headers", "content-type");
+    // Browsers hide response headers from cross-origin pages unless listed here; the page needs the 429 wait.
+    res.setHeader("access-control-expose-headers", "retry-after");
   }
 }
 
