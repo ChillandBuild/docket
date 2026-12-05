@@ -21,7 +21,7 @@
 | Planner (B3) must never emit reserveToken set with reserveAccount null and minReserve > 0 (Docket.sol would read balanceOf(0x0): unfillable) | Medium | Open |
 | True objection that changes the plan: rerun `tx:rule-one-objection` after A runs `tx:scenario attack` (docs/handoff-B-to-A.md); expect UPHELD, mustBeFrozen [A] → [A, B] | High | Waiting on A |
 | Tick B5 in TEAM_PLAN (openCase, closeCase, resolveHederaAccount, registerGuest built); B2's "Live Claude test" note is now "live on gpt-5.2" | Medium | Open (shared file: at S3) |
-| CLAUDE.md stack line still says the agent uses the Anthropic SDK: now gpt-5.2 via Vercel by default | Medium | Open (shared file: at S3 with A) |
+| CLAUDE.md stack line still says the agent uses the Anthropic SDK: now gpt-5.2 via Vercel by default | Medium | Done 2026-12-06 (S3 agenda item 5; also Prem's Node path) |
 | B4: fold readHoldings into gatherEvidence with a code-chosen account list (plan's mustBeFrozen + the token's top holders from the mirror node); drop the "account freeze status" unavailable placeholder | Medium | Open |
 | Run `tx:ens-bots` (spam-bot, anon) and test registerGuest live | Medium | Open |
 

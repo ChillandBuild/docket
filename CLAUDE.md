@@ -8,10 +8,10 @@ IDs we deploy: `deployments/testnet.json` (A writes, B reads). Proof links + unv
 ## Stack
 Scaffold HBAR 1.1.1 (blank template, Foundry, npm workspaces). The scaffold's own commands and layout are in `AGENTS.md`; read it when building, deploying or touching `packages/nextjs`.
 - `packages/foundry/`: Solidity on Foundry, `evm_version = "cancun"`, Hedera testnet (chain 296). Libraries are git submodules, including `hedera-forking`.
-- `packages/agent/`: not created yet. Node 22 and TypeScript, `@hiero-ledger/sdk` 2.91.0 (NOT `@hashgraph/sdk`: frozen at 2.81.0 on npm), viem (Sepolia ENSv2), Anthropic SDK (default `claude-sonnet-5-5`). Hedera Agent Kit has no HIP-991 fees: use the SDK for the paid topic.
+- `packages/agent/`: Node 22 and TypeScript, `@hiero-ledger/sdk` 2.91.0 (NOT `@hashgraph/sdk`: frozen at 2.81.0 on npm), viem (Sepolia ENSv2). The judge runs on `openai/gpt-5.2` through Vercel AI Gateway (`AI_GATEWAY_API_KEY`; why: docs/DECISIONS.md); the Anthropic SDK is the fallback when only `ANTHROPIC_API_KEY` is set. Hedera Agent Kit has no HIP-991 fees: use the SDK for the paid topic. `npm run agent` serves the API (`src/api`) for `packages/nextjs`.
 - `packages/nextjs/`: Next.js 15 App Router with RainbowKit, wagmi 2, viem 2 and DaisyUI (from the scaffold).
 - `scripts/spikes/`: the gate-check scripts (own package.json; `npm run tx:checkN` sends testnet txs). Results in `scripts/spikes/results/` (git-ignored).
-- **Node 22 is required** (`.nvmrc`; the templates pin `>=22.23.4 <23`). On Solai's Mac, Node 22 is keg-only, so run `export PATH=/opt/homebrew/opt/node@22/bin:$PATH` first.
+- **Node 22 is required** (`.nvmrc`; the templates pin `>=22.23.4 <23`). On Solai's Mac, Node 22 is keg-only, so run `export PATH=/opt/homebrew/opt/node@22/bin:$PATH` first. On Prem's Mac it is `~/.local/bin` (`export PATH=$HOME/.local/bin:$PATH`); `/opt/homebrew/bin/node` there is v26.
 - Shared interfaces: `packages/foundry/contracts/interfaces/IDocket.sol` and `packages/agent/src/shared/types.ts`. These are locked; change them only at a sync point with the whole team's agreement.
 
 ## Ownership (don't edit other people's files)

@@ -23,7 +23,7 @@ One section per subsystem. Only the why and the traps that reading the code will
 - A newly enabled MCP server connects only in a new Claude Code session.
 
 ## Pushing
-- The pre-push hook runs forge tests: put Foundry on the PATH or the push fails with "forge: command not found": `export PATH=$HOME/.foundry/bin:/opt/homebrew/opt/node@22/bin:$PATH`.
+- The pre-push hook runs forge tests: put Foundry on the PATH or the push fails with "forge: command not found": `export PATH=$HOME/.foundry/bin:/opt/homebrew/opt/node@22/bin:$PATH` on Solai's Mac, `export PATH=$HOME/.foundry/bin:$HOME/.local/bin:$PATH` on Prem's (Node 22 lives in ~/.local/bin there; /opt/homebrew/bin/node is v26).
 
 ## ENS module (src/ens)
 - `openCase` = 2 Sepolia txs: UserRegistry.register (expiry = trial clock), then ONE resolver multicall writing every record plus docket.status=open and docket.window-close (= the expiry). `closeCase` writes nothing: a case is closed when the registry says AVAILABLE.
