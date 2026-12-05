@@ -6,6 +6,7 @@ import { Countdown } from "../../_components/Countdown";
 import { LoadError, SnapshotBanner } from "../../_components/SnapshotBanner";
 import { CheckpointsCard } from "./_components/CheckpointsCard";
 import { ObjectionCard } from "./_components/ObjectionCard";
+import { ObjectionForm } from "./_components/ObjectionForm";
 import { PlanCard } from "./_components/PlanCard";
 import { useCase } from "~~/hooks/docket/useDocket";
 import { useEnsCase } from "~~/hooks/docket/useEns";
@@ -88,6 +89,8 @@ const CasePage = () => {
           </header>
 
           <PlanCard plan={c.plan} final={c.finalConditions} />
+
+          {!fromSnapshot && <ObjectionForm caseId={c.id} open={open} />}
 
           <section aria-labelledby="objections" className="flex flex-col gap-3">
             <h2 id="objections" className="text-lg font-semibold">

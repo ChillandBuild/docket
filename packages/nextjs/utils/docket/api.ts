@@ -26,8 +26,11 @@ async function call<T>(path: string, init?: RequestInit, timeoutMs = 12_000): Pr
   const body = (await r.json().catch(() => null)) as { error?: unknown } | null;
   if (!r.ok) {
     const msg = typeof body?.error === "string" ? body.error : `The agent answered ${r.status}.`;
-    const retry = Number(r.headers.get("retry-after"));
-    throw new ApiError(r.status, msg, Number.isFinite(retry) && retry > 0 ? retry : null);
+    // The Retry-After header (exposed by the API's CORS), else the "try again in N s" the API writes in its message.
+    const header = Number(r.headers.get("retry-after"));
+    const inText = Number(/try again in (\d+) s/.exec(msg)?.[1]);
+    const retry = header > 0 ? header : inText > 0 ? inText : null;
+    throw new ApiError(r.status, msg, r.status === 429 ? retry : null);
   }
   return body as T;
 }
