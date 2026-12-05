@@ -27,3 +27,6 @@
 
 ## Known Tech Debt
 None logged yet. Code arrived with A's S1 merge (Dec 4): Docket.sol, packages/agent (hedera, scenario, shared) and gate checks 1–4.
+| B4 review follow-up: a crash mid-case loses the tightened plan (in memory only) and the case can't be re-run (name still open). Rebuild the plan from the case's RULING entries on the HCS log and book it | Medium | Open 2026-12-05 (review of lifecycle.ts) |
+| B4 review follow-up: resolveHederaAccount on an attacker-chosen ENS name may follow a CCIP-read gateway URL (SSRF-ish, 10 s timeout). Check whether ENSv2 resolution needs CCIP before setting ccipRead: false | Low | Open 2026-12-05 |
+| B4 review follow-up: no timeouts on mirror fetch and the judge call inside runCase's loops; a stall delays the watch deadline | Low | Open 2026-12-05 |
