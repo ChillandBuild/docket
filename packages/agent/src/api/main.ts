@@ -14,6 +14,7 @@ import { runStagedCase } from "../brain/staged-case.js";
 import { ObjectionDesk, type SubmitAsGuest } from "./objections.js";
 import { cached, createApi } from "./server.js";
 import { CaseStore } from "./store.js";
+import { ruleLiveVerdict } from "./verdict.js";
 
 const GUESTS = 3;
 const say = (line: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`);
@@ -43,10 +44,7 @@ const server = createApi({
   store: new CaseStore(<T,>(p: string) => mirror<T>("testnet", p), logTopic, 5000, Date.now, say),
   desk: new ObjectionDesk(submitAsGuest, GUESTS, parentName(), Date.now, canPay),
   health: cached(health, 15_000),
-  liveVerdict: cached(async () => ({
-    inputs: await liveVerdictInputs(),
-    ruling: null, // the judge's ruling on these live inputs is still to build (B7/B8); the inputs are real
-  }), 60_000),
+  liveVerdict: cached(async () => ruleLiveVerdict(await liveVerdictInputs()), 60_000), // mainnet reads, a code rule
   replays: async () => [], // B8
   pageOrigin: process.env.DOCKET_PAGE_ORIGIN ?? "http://localhost:3000",
   trustProxy: process.env.TRUST_PROXY === "1",

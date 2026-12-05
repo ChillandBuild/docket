@@ -24,6 +24,8 @@ export interface ObjectionView {
   ruling: Ruling | null;
   payout: { paid: boolean; txId?: string; link?: string; reason?: string } | null;
   changeBlocked: string | null;
+  /** What the objector wrote, from the objection topic. Untrusted: show as plain text only. Null if not read. */
+  text: string | null;
 }
 
 export interface CheckpointView {
@@ -44,6 +46,7 @@ export interface CaseDetail extends CaseSummary {
   schedule: { link: string; booked: { index: number; fireAt: number }[]; ok: boolean } | null;
   checkpoints: CheckpointView[];
   links: { ensRegistration: string[]; logTopic: string; objectionTopic: string | null };
+  objectionTopicId: string | null;
   logSeqs: number[]; // HCS log sequence numbers this view was built from
 }
 
@@ -116,7 +119,7 @@ export function buildCase(caseId: string, entries: LoggedEntry[], nowS: number, 
   const objections = new Map<number, ObjectionView>();
   const view = (seq: number): ObjectionView => {
     let v = objections.get(seq);
-    if (!v) objections.set(seq, (v = { seq, payer: "", ensName: "", txId: "", link: "", ruling: null, payout: null, changeBlocked: null }));
+    if (!v) objections.set(seq, (v = { seq, payer: "", ensName: "", txId: "", link: "", ruling: null, payout: null, changeBlocked: null, text: null }));
     return v;
   };
   let closed: Record<string, unknown> | null = null;
@@ -188,8 +191,26 @@ export function buildCase(caseId: string, entries: LoggedEntry[], nowS: number, 
       logTopic: `https://hashscan.io/testnet/topic/${logTopic}`,
       objectionTopic: /^0\.0\.\d+$/.test(str(opened.topic) ?? "") ? `https://hashscan.io/testnet/topic/${str(opened.topic)}` : null,
     },
+    objectionTopicId: /^0\.0\.\d+$/.test(str(opened.topic) ?? "") ? str(opened.topic)! : null,
     logSeqs: run.map((e) => e.logSeq),
   };
+}
+
+/** Longest objection text shown (the API accepts at most 500 characters; bots and others may post more). */
+export const MAX_SHOWN_TEXT = 500;
+
+/** An objection message's text: the JSON body's `text`, else the raw message. Control and direction characters removed. */
+export function objectionText(messageBase64: string): string {
+  const raw = Buffer.from(messageBase64, "base64").toString("utf8");
+  let text = raw;
+  try {
+    const b = JSON.parse(raw) as unknown;
+    if (b && typeof b === "object" && typeof (b as { text?: unknown }).text === "string") text = (b as { text: string }).text;
+  } catch { /* not JSON: show the raw message */ }
+  // eslint-disable-next-line no-control-regex
+  const clean = text.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, "").trim();
+  const chars = [...clean];
+  return chars.length > MAX_SHOWN_TEXT ? `${chars.slice(0, MAX_SHOWN_TEXT - 1).join("")}…` : clean;
 }
 
 export function summarize(c: CaseDetail): CaseSummary {
@@ -253,6 +274,28 @@ export class CaseStore {
 
   async get(caseId: string): Promise<CaseDetail | null> {
     if (!CASE_RE.test(caseId)) return null;
-    return buildCase(caseId, await this.entries(), Math.floor(this.now() / 1000), this.logTopic);
+    const c = buildCase(caseId, await this.entries(), Math.floor(this.now() / 1000), this.logTopic);
+    if (c) await this.fillTexts(c);
+    return c;
+  }
+
+  /** Topic messages never change, so each text is read once and kept. A failed read leaves `text` null. */
+  private texts = new Map<string, string>();
+  private async fillTexts(c: CaseDetail): Promise<void> {
+    const topic = c.objectionTopicId;
+    if (!topic || c.objections.length === 0) return;
+    const missing = c.objections.filter((o) => !this.texts.has(`${topic}#${o.seq}`)).map((o) => o.seq);
+    if (missing.length > 0) {
+      const lo = Math.min(...missing);
+      const hi = Math.max(...missing);
+      try {
+        const r: { messages?: { sequence_number: number; message: string }[] } = await this.mirrorGet(
+          `/topics/${encodeURIComponent(topic)}/messages?sequencenumber=gte:${lo}&sequencenumber=lte:${hi}&limit=100`);
+        for (const m of r.messages ?? []) this.texts.set(`${topic}#${m.sequence_number}`, objectionText(m.message));
+      } catch (e) {
+        this.warn(`objection texts ${topic} ${lo}-${hi}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    for (const o of c.objections) o.text = this.texts.get(`${topic}#${o.seq}`) ?? null;
   }
 }
