@@ -26,7 +26,7 @@ Instead, screen: an open case page with its ENS name and countdown. Proof the na
 - **Prem:** "Every decision Docket makes becomes a case, and a case is a name on ENS. This one, case dash zero zero zero four dot docket dot eth, expires in ten minutes. That expiry is the clock. Anyone can read it, and anyone can object before it runs out."
 - If the everyday trade gets built, restore the TEAM_PLAN line and mark it READY only with a tx link.
 
-### 0:40–1:00 Crisis opens. Status: READY for the name and the staged crisis; planner written but no proven run
+### 0:40–1:00 Crisis opens. Status: READY: case-0004 was planned by openai/gpt-5.2 (3 checkpoints, $0.70 ceiling, reasons on the case page) and run end to end (refs.md "Planner-made case"). Freeze attacker A before recording, or a plan reason that reads the chain will say A is not frozen yet
 Screen: the case page (plan card), then Sepolia Etherscan for the case registration. Proof: refs.md case-0003 register and records txs; staged crisis: refs.md rows "A7 crisis scenario" and "Scenario staged".
 - **Prem:** "We staged a crisis on testnet with our own token, USDX. All of this is staged and labelled: the token, the attacker, the issuer. An attacker minted coins from nothing, sold, and moved some to a second account. Docket's plan is to buy USDX back, but only once the attacker we know about is frozen. It does not know about the second account yet."
 - **Prem, if the planner run is proven:** "The agent wrote this plan: which accounts must be frozen, how many checkpoints, how much each may spend. Code clamps every number to limits the model cannot move."
