@@ -48,7 +48,7 @@ console.log(`last seq before the run: ${startSeq}\n`);
 const sent: Record<string, SubmitResult> = {};
 // 1. paid, the agreed body
 sent.paid = await submitObjection(bot1, topicId, {
-  ensName: "STAGED-kavya-bot",
+  ensName: "kavya-bot.docket.eth",
   text: `[${runId}] STAGED: 0.0.B still holds 2M USDX and is not frozen; require it frozen before buying.`,
   evidence: [`https://hashscan.io/testnet/account/${d.accounts.attackerB!.id}`],
 }, feeHbar + 1);
@@ -57,11 +57,11 @@ console.log(`1 paid       ${sent.paid.status} seq ${sent.paid.seq} ${sent.paid.l
 sent.malformed = await submitObjection(bot2, topicId, `[${runId}] STAGED spam: buy now!!!`, feeHbar + 1);
 console.log(`2 malformed  ${sent.malformed.status} seq ${sent.malformed.seq} ${sent.malformed.link}`);
 // 3. cap below the fee
-sent.lowCap = await submitObjection(bot3, topicId, { ensName: "STAGED-anon", text: `[${runId}] low cap` }, feeHbar / 2);
+sent.lowCap = await submitObjection(bot3, topicId, { ensName: "anon.docket.eth", text: `[${runId}] low cap` }, feeHbar / 2);
 console.log(`3 low cap    ${sent.lowCap.ok ? "NOT refused" : "refused"}: ${sent.lowCap.status} ${sent.lowCap.link}`);
 // 4. fee-exempt agent, no cap
 if (agentExempt) {
-  sent.exempt = await submitObjection(ag, topicId, { ensName: "docket-agent", text: `[${runId}] agent note, no fee expected` }, null);
+  sent.exempt = await submitObjection(ag, topicId, { ensName: "docket.eth", text: `[${runId}] agent note, no fee expected` }, null);
   console.log(`4 exempt     ${sent.exempt.status} seq ${sent.exempt.seq} ${sent.exempt.link}`);
 } else {
   console.log(`4 exempt     SKIPPED: topic ${topicId} does not list the agent's key (expected on the check-4 topic)`);
@@ -84,7 +84,7 @@ const checks: Record<string, boolean | "skipped"> = {
   paidLanded: sent.paid.ok,
   paidPayerIsBot1: r1?.payer === bot1.id.toString(),
   paidFeeCharged: r1?.feePaidTinybar === feeTinybar,
-  paidParsed: r1?.malformed === false && r1.ensName === "STAGED-kavya-bot" && (r1.evidence?.length ?? 0) === 1,
+  paidParsed: r1?.malformed === false && r1.ensName === "kavya-bot.docket.eth" && (r1.evidence?.length ?? 0) === 1,
   malformedLandedAndPaid: sent.malformed.ok && r2?.feePaidTinybar === feeTinybar,
   malformedFlagged: r2?.malformed === true,
   lowCapRefused: !sent.lowCap.ok,
