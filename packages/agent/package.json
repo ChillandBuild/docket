@@ -19,6 +19,7 @@
     "tx:hero-onchain": "tsx scripts/hero-onchain.ts",
     "scenario:status": "tsx scripts/scenario.ts status",
     "health": "tsx scripts/health.ts",
+    "monitor": "tsx scripts/monitor.ts",
     "tx:topup-agent": "tsx scripts/topup-agent.ts",
     "tx:topup": "tsx scripts/topup-agent.ts",
     "tx:payout-e2e": "tsx scripts/payout-e2e.ts",
