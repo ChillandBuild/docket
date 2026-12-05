@@ -7,6 +7,7 @@
 // openai-chat-completions/structured-outputs); reasoning_effort is the standard alias for reasoning.effort
 // (…/openai-chat-completions/reasoning). Plain fetch: no new package.
 import { claudeJudgeModel, RULING_SCHEMA, type JudgeModel } from "./judge.js";
+import { PLAN_SCHEMA } from "./planner.js";
 
 export const GATEWAY_URL = "https://ai-gateway.vercel.sh/v1/chat/completions";
 /** On the gateway's free tier (vercel.com/ai-gateway/models?freeTier=true, read 2026-12-05). */
@@ -18,7 +19,18 @@ interface ChatCompletion {
   choices?: { finish_reason?: string; message?: { content?: unknown; refusal?: unknown } }[];
 }
 
-export function gatewayJudgeModel(apiKey: string, model = GATEWAY_JUDGE_MODEL, fetchFn: Fetch = fetch): JudgeModel {
+/** A strict JSON schema the reply must follow: the judge's ruling by default, or the planner's plan. */
+export interface ReplySchema {
+  name: string;
+  schema: object;
+}
+
+export function gatewayJudgeModel(
+  apiKey: string,
+  model = GATEWAY_JUDGE_MODEL,
+  fetchFn: Fetch = fetch,
+  reply: ReplySchema = { name: "ruling", schema: RULING_SCHEMA },
+): JudgeModel {
   return async ({ system, user }) => {
     try {
       const res = await fetchFn(GATEWAY_URL, {
@@ -29,7 +41,7 @@ export function gatewayJudgeModel(apiKey: string, model = GATEWAY_JUDGE_MODEL, f
           stream: false,
           reasoning_effort: "high",
           messages: [{ role: "system", content: system }, { role: "user", content: user }],
-          response_format: { type: "json_schema", json_schema: { name: "ruling", strict: true, schema: RULING_SCHEMA } },
+          response_format: { type: "json_schema", json_schema: { name: reply.name, strict: true, schema: reply.schema } },
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
@@ -47,6 +59,13 @@ export function gatewayJudgeModel(apiKey: string, model = GATEWAY_JUDGE_MODEL, f
       return { ok: false, error: "gateway unreachable" };
     }
   };
+}
+
+/** The planner's model (gateway only; with no key the planner falls back to its code-written baseline). */
+export function pickPlannerModel(env: NodeJS.ProcessEnv = process.env): { model: JudgeModel; label: string } | null {
+  if (!env.AI_GATEWAY_API_KEY) return null;
+  const name = env.JUDGE_GATEWAY_MODEL || GATEWAY_JUDGE_MODEL;
+  return { model: gatewayJudgeModel(env.AI_GATEWAY_API_KEY, name, fetch, { name: "plan", schema: PLAN_SCHEMA }), label: `${name} via Vercel AI Gateway` };
 }
 
 /** Which judge to use, from the environment: the gateway key wins, then an Anthropic key, else none. */
