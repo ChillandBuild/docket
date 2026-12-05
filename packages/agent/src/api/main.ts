@@ -1,0 +1,64 @@
+// The hosted agent (TEAM_PLAN B6; A10 hosts it): the API, plus optionally one live STAGED case judges object to.
+//
+//   npm run agent -w @docket/agent                          API only (read routes; POST works on open cases)
+//   npm run agent -w @docket/agent -- case-NNNN [minutes]   API + run that case (Sepolia and testnet txs)
+//
+// Settings (.env): PORT (8787), DOCKET_PAGE_ORIGIN (http://localhost:3000), TRUST_PROXY=1 only behind our own
+// proxy. POST signs with DOCKET_GUEST1..3 keys; their names guest-1..3.docket.eth must list them (registerGuest).
+import { parentName } from "../ens/index.js";
+import { submitObjection } from "../hedera/index.js";
+import { deployments, mirror, named } from "../hedera/config.js";
+import { health } from "../hedera/health.js";
+import { liveVerdictInputs } from "../hedera/market.js";
+import { runStagedCase } from "../brain/staged-case.js";
+import { ObjectionDesk, type SubmitAsGuest } from "./objections.js";
+import { cached, createApi } from "./server.js";
+import { CaseStore } from "./store.js";
+
+const GUESTS = 3;
+const say = (line: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`);
+const d = deployments();
+const logTopic = d.topics.log?.id;
+const objectionTopic = d.topics.objections?.id;
+if (!logTopic || !objectionTopic) throw new Error("deployments/testnet.json is missing the log or objection topic");
+
+const submitAsGuest: SubmitAsGuest = async (guest, ensName, text) => {
+  const r = await submitObjection(named(`DOCKET_GUEST${guest}`), objectionTopic, { ensName, text, evidence: [] }, 3);
+  return { ok: r.ok, seq: r.seq, txId: r.txId, status: r.status };
+};
+
+/** A guest pays ~3.1 HBAR per objection (2 fee + ~1.01 network); below this it is skipped. */
+const GUEST_MIN_TINYBAR = 320_000_000;
+const guestBalance = [1, 2, 3].map((n) => {
+  const id = d.accounts[`guest${n}`]?.id;
+  return cached(async () => (id ? (await mirror<{ balance?: { balance?: number } }>("testnet", `/accounts/${id}`)).balance?.balance ?? 0 : 0), 15_000);
+});
+const canPay = async (guest: number) => {
+  const bal = await guestBalance[guest - 1]!().catch(() => GUEST_MIN_TINYBAR); // mirror down: let the submit decide
+  if (bal < GUEST_MIN_TINYBAR) say(`guest${guest} holds ${bal / 1e8} HBAR: below ${GUEST_MIN_TINYBAR / 1e8}, skipped (top it up)`);
+  return bal >= GUEST_MIN_TINYBAR;
+};
+
+const server = createApi({
+  store: new CaseStore(<T,>(p: string) => mirror<T>("testnet", p), logTopic, 5000, Date.now, say),
+  desk: new ObjectionDesk(submitAsGuest, GUESTS, parentName(), Date.now, canPay),
+  health: cached(health, 15_000),
+  liveVerdict: cached(async () => ({
+    inputs: await liveVerdictInputs(),
+    ruling: null, // the judge's ruling on these live inputs is still to build (B7/B8); the inputs are real
+  }), 60_000),
+  replays: async () => [], // B8
+  pageOrigin: process.env.DOCKET_PAGE_ORIGIN ?? "http://localhost:3000",
+  trustProxy: process.env.TRUST_PROXY === "1",
+  log: say,
+});
+
+const port = Number(process.env.PORT ?? 8787);
+server.listen(port, () => say(`agent API on http://localhost:${port}/api (page origin ${process.env.DOCKET_PAGE_ORIGIN ?? "http://localhost:3000"})`));
+
+const [caseId, minutes] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+if (caseId) {
+  runStagedCase(caseId, Number(minutes ?? 10), false, say)
+    .then((r) => say(`${caseId} finished: ${r.rulings.length} ruling(s), ${r.payouts.length} paid, ${r.checkpoints.length} checkpoint(s); API keeps serving`))
+    .catch((e: unknown) => say(`${caseId} stopped: ${e instanceof Error ? e.message : String(e)}`));
+}
