@@ -7,14 +7,14 @@ import { useCases } from "~~/hooks/docket/useDocket";
 import { STATUS_BADGE, STATUS_LABEL, fmtWhen } from "~~/utils/docket/format";
 
 export const CaseList = () => {
-  const { data: cases, isLoading, error, fromSnapshot } = useCases();
+  const { data: cases, isLoading, error, fromSnapshot, stale } = useCases();
 
   return (
     <section aria-labelledby="cases" className="flex flex-col gap-3">
       <h2 id="cases" className="text-lg font-semibold">
         Cases
       </h2>
-      <SnapshotBanner show={fromSnapshot} />
+      <SnapshotBanner show={fromSnapshot} stale={stale} />
       {isLoading && (
         <div className="flex flex-col gap-2" aria-label="loading cases">
           <div className="skeleton h-14 w-full" />

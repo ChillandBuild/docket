@@ -29,7 +29,7 @@ export function fmtCountdown(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
-/** Unix seconds → "17:39 IST, 5 Dec" in the viewer's own time zone. */
+/** Unix seconds → "5 Dec, 17:39", in the viewer's own time zone. */
 export const fmtWhen = (unix: number) =>
   new Date(unix * 1000).toLocaleString(undefined, { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
 

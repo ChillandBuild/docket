@@ -111,7 +111,8 @@ export const ObjectionForm = ({ caseId, open }: { caseId: string; open: boolean 
                 {e.status === 503 && "The demo's guest accounts are out of testnet HBAR right now. We've been alerted; try later."}
                 {e.status === 502 && `The objection didn't land on Hedera (${e.message.replace(/^.*\(|\).*$/g, "")}). Nothing was charged; try again.`}
                 {e.status === 400 && e.message}
-                {e.status === 0 && "The Docket agent can't be reached right now."}
+                {e.status === 0 &&
+                  "No answer from the agent: your objection may still have landed. Check the list below before trying again."}
                 {![0, 400, 409, 429, 502, 503].includes(e.status) && "Something went wrong. Try again in a moment."}
               </span>
             </div>

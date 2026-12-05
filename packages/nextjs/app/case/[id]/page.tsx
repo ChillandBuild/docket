@@ -15,7 +15,7 @@ import { STATUS_BADGE, STATUS_LABEL, fmtWhen } from "~~/utils/docket/format";
 
 const CasePage = () => {
   const { id } = useParams<{ id: string }>();
-  const { data: c, isLoading, error, fromSnapshot } = useCase(id);
+  const { data: c, isLoading, error, fromSnapshot, stale } = useCase(id);
   const open = c?.status === "open";
   const ens = useEnsCase(c?.ensName, open);
 
@@ -29,7 +29,7 @@ const CasePage = () => {
         ← all cases
       </Link>
 
-      <SnapshotBanner show={fromSnapshot} />
+      <SnapshotBanner show={fromSnapshot} stale={stale} />
       {isLoading && (
         <div className="flex flex-col gap-3" aria-label="loading case">
           <div className="skeleton h-24 w-full" />
@@ -59,9 +59,10 @@ const CasePage = () => {
                 ) : (
                   <>
                     Objections closed {fmtWhen(clock)}.{" "}
-                    {ens.data && !ens.data.resolves && (
+                    {ens.isSuccess && !ens.data.resolves && (
                       <span className="text-base-content/60">ENS, read live: the case name has expired and no longer resolves.</span>
                     )}
+                    {ens.isError && <span className="text-warning">(couldn&apos;t read ENS right now)</span>}
                   </>
                 )}
               </p>
@@ -82,9 +83,11 @@ const CasePage = () => {
                   ·{" "}
                 </>
               )}
-              <a href={c.links.logTopic} target="_blank" rel="noopener noreferrer" className="link">
-                every step on the HCS log
-              </a>
+              {safeHref(c.links.logTopic) && (
+                <a href={safeHref(c.links.logTopic)!} target="_blank" rel="noopener noreferrer" className="link">
+                  every step on the HCS log
+                </a>
+              )}
             </p>
           </header>
 

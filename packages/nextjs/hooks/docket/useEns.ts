@@ -11,17 +11,19 @@ import { SEPOLIA_RPC_URL } from "~~/utils/docket/config";
 let client: ReturnType<typeof createPublicClient> | undefined;
 const ens = () => (client ??= createPublicClient({ chain: sepolia, transport: http(SEPOLIA_RPC_URL) }));
 
-/** null when the name doesn't resolve the record (or no longer resolves at all: an expired case name). */
+/**
+ * null when the name has no such record (or no longer resolves: an expired case name; viem returns null for a
+ * resolver that isn't there). An RPC or network failure THROWS, so react-query retries it and the page can say
+ * "couldn't read ENS" instead of showing a failure as a fact.
+ */
 async function text(name: string, key: string): Promise<string | null> {
   let n: string;
   try {
     n = normalize(name);
   } catch {
-    return null;
+    return null; // not a valid ENS name at all: it lists nothing
   }
-  return ens()
-    .getEnsText({ name: n, key })
-    .catch(() => null);
+  return ens().getEnsText({ name: n, key });
 }
 
 export interface EnsCase {
@@ -36,6 +38,7 @@ export function useEnsCase(ensName: string | undefined, open: boolean) {
   return useQuery({
     queryKey: ["ens", "case", ensName],
     enabled: !!ensName,
+    retry: 2,
     refetchInterval: open ? 30_000 : false,
     queryFn: async (): Promise<EnsCase> => {
       const [close, status, thesis] = await Promise.all([
@@ -54,6 +57,7 @@ export function useEnsHederaAccount(ensName: string | undefined) {
   return useQuery({
     queryKey: ["ens", "hedera.account", ensName],
     enabled: !!ensName,
+    retry: 2,
     staleTime: 60_000,
     queryFn: async () => {
       const v = await text(ensName!, "hedera.account");

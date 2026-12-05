@@ -6,7 +6,7 @@ import { fmtMoney, fmtUsd } from "~~/utils/docket/format";
 
 /** Demo 0:00–0:20: two mainnet tokens both called "USD Coin"; a price rule buys the wrong one. Live reads. */
 export const LiveVerdictCard = () => {
-  const { data: v, isLoading, error, fromSnapshot } = useLiveVerdict();
+  const { data: v, isLoading, error, fromSnapshot, stale } = useLiveVerdict();
 
   return (
     <section className="card bg-base-100 border border-base-300 shadow-sm" aria-labelledby="live-verdict">
@@ -15,8 +15,8 @@ export const LiveVerdictCard = () => {
           <h2 id="live-verdict" className="card-title text-lg">
             Live verdict: two tokens called &ldquo;USD Coin&rdquo;
           </h2>
-          <span className={`badge badge-sm ${fromSnapshot ? "badge-warning" : "badge-success"}`}>
-            {fromSnapshot ? "recorded Dec 5" : "Hedera mainnet, live"}
+          <span className={`badge badge-sm ${fromSnapshot || stale ? "badge-warning" : "badge-success"}`}>
+            {fromSnapshot ? "recorded Dec 5" : stale ? "last read; updates paused" : "Hedera mainnet, live"}
           </span>
         </div>
 

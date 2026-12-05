@@ -64,6 +64,8 @@ export const ObjectionCard = ({ o }: { o: ObjectionView }) => {
         ENS, read live: {o.ensName || "?"} lists{" "}
         {listed.isLoading ? (
           "…"
+        ) : listed.isError ? (
+          <span className="text-warning">(couldn&apos;t read ENS right now; retrying)</span>
         ) : listed.data ? (
           <>
             <span className="font-mono">{listed.data}</span>{" "}

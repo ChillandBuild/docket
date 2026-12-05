@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init?: RequestInit, timeoutMs = 12_000): Promise<T> {
+async function call<T>(path: string, init?: RequestInit, timeoutMs = 6_000): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   let r: Response;
@@ -46,11 +46,11 @@ export const docketApi = {
   liveVerdict: () => call<LiveVerdict>("/api/verdict/live"),
   health: () => call<Health>("/api/health"),
   object: (id: string, text: string, as: ObjectAs) =>
-    call<ObjectionPosted>(`/api/cases/${id}/objections`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text, as }),
-    }),
+    call<ObjectionPosted>(
+      `/api/cases/${id}/objections`,
+      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, as }) },
+      20_000, // longer than the API's own 15 s, so we don't give up on a post that may still land
+    ),
 };
 
 /** Only links to the explorers we use are ever rendered as links; anything else is shown as plain text. */

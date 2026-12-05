@@ -17,20 +17,27 @@ export interface Loaded<T> {
   isLoading: boolean;
   error: ApiError | null;
   fromSnapshot: boolean; // true: showing recorded data, not live
+  stale: boolean; // true: showing the last live data, but the agent stopped answering since
 }
 
 const unreachable = (e: unknown) => e instanceof ApiError && e.status === 0;
 
 function withSnapshot<T>(q: { data: T | undefined; isLoading: boolean; error: unknown }, snapshot: T | undefined): Loaded<T> {
   const error = q.error instanceof ApiError ? q.error : q.error ? new ApiError(0, "Something went wrong.") : null;
-  if (!q.data && unreachable(q.error) && snapshot !== undefined) return { data: snapshot, isLoading: false, error, fromSnapshot: true };
-  return { data: q.data, isLoading: q.isLoading, error, fromSnapshot: false };
+  if (!q.data && unreachable(q.error) && snapshot !== undefined) {
+    return { data: snapshot, isLoading: false, error, fromSnapshot: true, stale: false };
+  }
+  return { data: q.data, isLoading: q.isLoading, error, fromSnapshot: false, stale: !!q.data && unreachable(q.error) };
 }
 
-const noRetryOn4xx = (n: number, e: unknown) => !(e instanceof ApiError && e.status >= 400 && e.status < 500) && n < 2;
+/** 4xx: never retry. Unreachable: retry once, so the snapshot shows within ~15 s, not ~40. 5xx: twice. */
+const retryPolicy = (n: number, e: unknown) => {
+  if (e instanceof ApiError && e.status >= 400 && e.status < 500) return false;
+  return n < (unreachable(e) ? 1 : 2);
+};
 
 export function useCases(): Loaded<CaseSummary[]> {
-  const q = useQuery({ queryKey: ["docket", "cases"], queryFn: docketApi.cases, refetchInterval: POLL_MS * 2, retry: noRetryOn4xx });
+  const q = useQuery({ queryKey: ["docket", "cases"], queryFn: docketApi.cases, refetchInterval: POLL_MS * 2, retry: retryPolicy });
   return withSnapshot(q, snapshotCases as CaseSummary[]);
 }
 
@@ -39,13 +46,18 @@ export function useCase(id: string): Loaded<CaseDetail> {
     queryKey: ["docket", "case", id],
     queryFn: () => docketApi.case(id),
     // Poll while anything can still change; a finished case is final.
-    refetchInterval: query => (query.state.data?.status === "done" ? false : POLL_MS),
-    retry: noRetryOn4xx,
+    refetchInterval: query => {
+      const e = query.state.error;
+      if (query.state.data?.status === "done") return false; // final
+      if (e instanceof ApiError && e.status === 404) return false; // no such case: stop asking
+      return POLL_MS;
+    },
+    retry: retryPolicy,
   });
   return withSnapshot(q, id === "case-0003" ? (snapshotCase0003 as unknown as CaseDetail) : undefined);
 }
 
 export function useLiveVerdict(): Loaded<LiveVerdict> {
-  const q = useQuery({ queryKey: ["docket", "verdict"], queryFn: docketApi.liveVerdict, refetchInterval: 60_000, retry: noRetryOn4xx });
+  const q = useQuery({ queryKey: ["docket", "verdict"], queryFn: docketApi.liveVerdict, refetchInterval: 60_000, retry: retryPolicy });
   return withSnapshot(q, snapshotVerdict as LiveVerdict);
 }
