@@ -24,7 +24,8 @@
     "tx:ens-open-case": "tsx src/ens/cli.ts open",
     "tx:ens-bots": "tsx src/ens/cli.ts bots",
     "ens:read": "tsx src/ens/cli.ts read",
-    "tx:rule-one-objection": "tsx src/brain/rule-one-objection.ts"
+    "tx:rule-one-objection": "tsx src/brain/rule-one-objection.ts",
+    "tx:run-case": "tsx src/brain/run-case.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",
