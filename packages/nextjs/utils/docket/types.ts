@@ -113,6 +113,12 @@ export interface LiveVerdict {
   readAt: string;
 }
 
+/** GET /api/health (A's hedera/health.ts): only the parts the page shows. */
+export interface Health {
+  status: "ok" | "warn" | "fail";
+  checks: { name: string; level: "ok" | "warn" | "fail"; detail: string }[];
+}
+
 export type ObjectAs = "guest" | "unlisted";
 export interface ObjectionPosted {
   seq: number;

@@ -1,6 +1,6 @@
 // The agent API client. Every response is untrusted data: it is shown as text, and links pass safeHref().
 import { API_URL } from "./config";
-import type { CaseDetail, CaseSummary, LiveVerdict, ObjectAs, ObjectionPosted } from "./types";
+import type { CaseDetail, CaseSummary, Health, LiveVerdict, ObjectAs, ObjectionPosted } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -44,6 +44,7 @@ export const docketApi = {
     return call<CaseDetail>(`/api/cases/${id}`);
   },
   liveVerdict: () => call<LiveVerdict>("/api/verdict/live"),
+  health: () => call<Health>("/api/health"),
   object: (id: string, text: string, as: ObjectAs) =>
     call<ObjectionPosted>(`/api/cases/${id}/objections`, {
       method: "POST",
