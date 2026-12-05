@@ -21,3 +21,18 @@ One section per subsystem. Only the why and the traps that reading the code will
 ## Hedera docs MCP
 - Tool names are snake_case: `search_hedera`, `query_docs_filesystem_hedera` (confirmed via tools/list Dec 4). `SearchHedera` does not exist.
 - A newly enabled MCP server connects only in a new Claude Code session.
+
+## Pushing
+- The pre-push hook runs forge tests: put Foundry on the PATH or the push fails with "forge: command not found": `export PATH=$HOME/.foundry/bin:/opt/homebrew/opt/node@22/bin:$PATH`.
+
+## ENS module (src/ens)
+- `openCase` = 2 Sepolia txs: UserRegistry.register (expiry = trial clock), then ONE resolver multicall writing every record plus docket.status=open and docket.window-close (= the expiry). `closeCase` writes nothing: a case is closed when the registry says AVAILABLE.
+- Status reads need no key (`ens:read`). Scripts: `tx:ens-open-case`, `tx:ens-bots` (not run yet), `ens:read`, `tx:rule-one-objection`.
+
+## Judge model via Vercel AI Gateway
+- `GET https://ai-gateway.vercel.sh/v1/models` is public (no key) but has no free-tier flag; the free list is the page vercel.com/ai-gateway/models?freeTier=true (no anthropic/* on it, Dec 5).
+- Gateway model IDs use dots (`anthropic/claude-sonnet-5.5`); Anthropic's own API uses dashes (`claude-sonnet-5-5`).
+- Chat Completions: `response_format: {type: "json_schema", json_schema: {name, strict: true, schema}}`; `reasoning_effort` is the alias for `reasoning.effort`. Our RULING_SCHEMA is strict-compatible as is.
+
+## Mirror node
+- `/accounts/{id}/tokens?token.id={token}` returns `freeze_status` (FROZEN / UNFROZEN / NOT_APPLICABLE) and `balance` in one read.

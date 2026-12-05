@@ -16,9 +16,14 @@
 | Add a GitHub remote; the repo must be public by submission | Low | Remote done 2026-12-04 (ChillandBuild/docket, private); make public at S5 |
 | Check 5: choose how an objector's ENS name lists their Hedera account (custom `hedera.account` text record vs ENSIP-28), then write `parseHederaAccount` in check5-ensv2.mjs | High | Done 2026-12-05: text record, strict parse (check5-parse.mjs); Check 5 PASS |
 | PRD §8.3 `lower_ceiling` carries `newMinAmountOut`: tightening means a HIGHER minimum output, so the name reads backwards. Types are locked: raise with A at a sync point, don't edit | Medium | Open (tell A) |
-| B's part of packages/agent: src/brain (tighten-only guard with hostile tests, B2a; then the judge, B2b), then src/ens and src/api. A's S1 merge already created the package (vitest, src/shared/types.ts, src/hedera, src/scenario) | High | Guard done 2026-12-05 (src/brain/guard.ts, 27 tests, security-reviewed); judge next |
+| B's part of packages/agent: src/brain (tighten-only guard with hostile tests, B2a; then the judge, B2b), then src/ens and src/api. A's S1 merge already created the package (vitest, src/shared/types.ts, src/hedera, src/scenario) | High | Guard, judge (gpt-5.2 via gateway) and src/ens done 2026-12-05; case-0002 opened and one objection ruled (S2, refs.md). src/api next |
 | Case lifecycle (B4) must cap what the guard can't see: total delay vs the case's ENS expiry and HIP-1215 max delay, max 3 upheld rulings per case, and HTML-escape ruling/refusal reasons on the page and truncate them for HCS (~1 KB) | High | Open |
 | Planner (B3) must never emit reserveToken set with reserveAccount null and minReserve > 0 (Docket.sol would read balanceOf(0x0): unfillable) | Medium | Open |
+| True objection that changes the plan: rerun `tx:rule-one-objection` after A runs `tx:scenario attack` (docs/handoff-B-to-A.md); expect UPHELD, mustBeFrozen [A] → [A, B] | High | Waiting on A |
+| Tick B5 in TEAM_PLAN (openCase, closeCase, resolveHederaAccount, registerGuest built); B2's "Live Claude test" note is now "live on gpt-5.2" | Medium | Open (shared file: at S3) |
+| CLAUDE.md stack line still says the agent uses the Anthropic SDK: now gpt-5.2 via Vercel by default | Medium | Open (shared file: at S3 with A) |
+| B4: fold readHoldings into gatherEvidence with a code-chosen account list (plan's mustBeFrozen + the token's top holders from the mirror node); drop the "account freeze status" unavailable placeholder | Medium | Open |
+| Run `tx:ens-bots` (spam-bot, anon) and test registerGuest live | Medium | Open |
 
 ## Known Tech Debt
 None logged yet. Code arrived with A's S1 merge (Dec 4): Docket.sol, packages/agent (hedera, scenario, shared) and gate checks 1–4.
