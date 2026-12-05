@@ -86,7 +86,11 @@ try {
   const pubs = (process.env.FEE_COLLECTOR_PUBLIC_KEYS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   if (!d.feeCollector) {
     if (pubs.length !== 2) {
-      console.log("SKIP fee collector and objection topic: set FEE_COLLECTOR_PUBLIC_KEYS=<Solai pub>,<Prem pub> in .env");
+      // Say what was found without printing any key: whether the variable is set, how many entries, which parse.
+      const raw = process.env.FEE_COLLECTOR_PUBLIC_KEYS;
+      const parses = pubs.map((p) => { try { PublicKey.fromString(p); return "ok"; } catch { return "not a public key"; } });
+      console.log(`SKIP fee collector and objection topic: need exactly 2 keys in FEE_COLLECTOR_PUBLIC_KEYS=<Solai pub>,<Prem pub> (root .env). ` +
+        `Found: ${raw === undefined ? "variable not set" : `${pubs.length} entr${pubs.length === 1 ? "y" : "ies"} [${parses.join(", ")}]`}`);
     } else {
       const agentPub = agentPublicKey().toStringRaw();
       const keys = pubs.map((p) => PublicKey.fromString(p));
