@@ -170,6 +170,69 @@ describe("runCase", () => {
     expect(r.scheduled).not.toBeNull();
   });
 
+  it("retries a failed read after the window instead of dropping what came in at the end", async () => {
+    let postedAt: number | undefined; // consensus = the moment of the first read, inside the window
+    const { deps, opts, hedera } = setup({ objections: (now) => [obj(1, (postedAt ??= now))] });
+    const real = hedera.readObjections;
+    let reads = 0;
+    hedera.readObjections = async (t, s) => {
+      const got = await real(t, s);
+      reads++;
+      if (reads === 1) return []; // the mirror hasn't shown it during the window
+      if (reads === 2) throw new Error("mirror 429"); // the final read fails once
+      return got;
+    };
+    const r = await runCase(deps, { ...opts, pollMs: 1_000_000 }); // one window poll, then the final read
+    expect(r.rulings.map((x) => x.verdict)).toEqual(["upheld"]);
+    expect(hedera.state.payouts).toHaveLength(1);
+  });
+
+  it("waits for a message whose fee transaction the mirror hasn't indexed, without skipping past it", async () => {
+    let calls = 0;
+    const { deps, opts, hedera } = setup({
+      objections: (now) => [obj(1, now, calls++ < 2 ? { txId: "", feePaidTinybar: "0" } : {})],
+    });
+    const r = await runCase(deps, opts);
+    expect(r.rulings.map((x) => [x.seq, x.verdict])).toEqual([[1, "upheld"]]);
+    expect(hedera.state.payouts).toHaveLength(1);
+  });
+
+  it("counts a payout that threw against the cap: it may have reached consensus", async () => {
+    const freezes = ["0.0.11726218", "0.0.11726221", "0.0.11726222", "0.0.11726223"];
+    const judge: JudgeModel = async ({ user }) => ({
+      ok: true, text: JSON.stringify(upheld({ kind: "add_frozen_account", account: freezes.find((a) => user.includes(`freeze ${a}`))! })),
+    });
+    const { deps, opts, hedera } = setup({ judge, objections: (now) => freezes.map((a, i) => obj(i + 1, now, { text: `freeze ${a}` })) });
+    const realPay = hedera.payout.bind(hedera);
+    let n = 0;
+    hedera.payout = async (...a) => { if (++n === 1) throw new Error("receipt timeout"); return realPay(...a); };
+    await runCase(deps, opts);
+    expect(n).toBe(3); // 1 ambiguous + 2 sent; the 4th upheld ruling is never sent
+    expect(hedera.state.payouts).toHaveLength(2);
+  });
+
+  it("refuses a message posted before this case opened (it belongs to an earlier case)", async () => {
+    const { deps, opts, hedera } = setup({ objections: (now) => [obj(1, now - 3600)] });
+    const r = await runCase(deps, opts);
+    expect(r.rulings[0]).toMatchObject({ verdict: "refused", reason: expect.stringMatching(/before this case opened/) });
+    expect(hedera.state.payouts).toEqual([]);
+  });
+
+  it("when openPlan fails part-way, watches whatever the chain shows as booked", async () => {
+    const { deps, opts, hedera } = setup({ objections: () => [] });
+    hedera.openPlan = async () => { throw new Error("bookCheckpoint(1) reverted"); };
+    const fireAt = opts.plan.checkpoints[0]!.fireAt;
+    const ev = { caseId: "case-0003", revision: 0, onchainCaseId: "0xab", txHash: "0xcd", consensusAt: "0.0", link: "https://hashscan.io/x" };
+    hedera.checkpointEvents = async () => [ // checkpoint 0 got booked before the revert, then failed when it fired
+      { ...ev, kind: "scheduled", index: 0, fireAt, scheduleAddress: "0x01" },
+      { ...ev, kind: "failed", index: 0, code: 1, codeName: "NOT_FROZEN" },
+    ];
+    const r = await runCase(deps, opts);
+    expect(r.scheduled?.scheduled.map((s) => s.index)).toEqual([0]);
+    expect(r.checkpoints.map((e) => [e.index, e.kind])).toEqual([[0, "failed"]]);
+    expect(hedera.state.log.find((e) => e.kind === "PLAN_SCHEDULED")?.data).toMatchObject({ ok: false, bookedOnChain: [expect.objectContaining({ index: 0 })] });
+  });
+
   it("moves checkpoints that would fire too soon later, never earlier", async () => {
     const { deps, opts, hedera } = setup({ objections: () => [] });
     opts.plan.checkpoints[0]!.fireAt = Math.floor(Date.now() / 1000); // already past by close

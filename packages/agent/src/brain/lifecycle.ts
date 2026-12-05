@@ -24,6 +24,8 @@ export const MAX_UPHELD_PAYOUTS = 3;
 export const MAX_TOTAL_DELAY_SECONDS = MAX_DELAY_SECONDS;
 /** How long after expiry we keep reading: the mirror node lags consensus by a few seconds. */
 export const MIRROR_LAG_SECONDS = 15;
+/** After the window, how many more times a failed or incomplete objection read is retried (3 s apart). */
+export const MAX_FINAL_RETRIES = 5;
 /** How long after the last booked checkpoint we wait for its event before giving up. */
 export const CHECKPOINT_GRACE_SECONDS = 180;
 /** openPlan needs every checkpoint at least this far ahead; earlier ones are moved later (never earlier). */
@@ -99,7 +101,8 @@ export async function runCase(deps: CaseDeps, opts: CaseOptions): Promise<CaseRe
   const startSeq = last.messages?.[0]?.sequence_number ?? 0;
 
   // 1. Open the case name. Its ENS expiry is the trial clock.
-  const opened = await deps.ens.openCase(caseId, opts.records, nowS() + opts.windowSeconds);
+  const openedAt = nowS(); // anything posted before this belongs to an earlier case, not this one
+  const opened = await deps.ens.openCase(caseId, opts.records, openedAt + opts.windowSeconds);
   const expiry = opened.expiry;
   say(`open ${opened.name}, expires ${new Date(expiry * 1000).toISOString()}`);
   await log("CASE_OPENED", { name: opened.name, expiry, topic: opts.topicId, fromSeq: startSeq + 1, txs: opened.txs.map((t) => t.etherscan) });
@@ -122,6 +125,7 @@ export async function runCase(deps: CaseDeps, opts: CaseOptions): Promise<CaseRe
 
     const at = Number.parseInt(o.consensusAt.split(".")[0] ?? "", 10);
     if (!Number.isFinite(at) || at >= expiry) return record({ seq: o.seq, verdict: "late", reason: "arrived after the case name expired", change: NONE });
+    if (at < openedAt) return record({ seq: o.seq, verdict: "refused", reason: "posted before this case opened", change: NONE }, "REFUSED");
 
     const refused = await admit(o, deps.ens.resolveHederaAccount, opts.minFeeTinybar);
     if (refused) return record({ seq: o.seq, verdict: "refused", reason: refused, change: NONE }, "REFUSED");
@@ -161,33 +165,42 @@ export async function runCase(deps: CaseDeps, opts: CaseOptions): Promise<CaseRe
     if (paidCount >= MAX_UPHELD_PAYOUTS) return void (await unpaid(`cap of ${MAX_UPHELD_PAYOUTS} upheld payouts reached`));
     const stillListed = await deps.ens.resolveHederaAccount(o.ensName);
     if (stillListed !== o.payer) return void (await unpaid("the objector's ENS name no longer lists the payer"));
+    // Take the slot BEFORE sending and never give it back: a transfer can reach consensus and still throw
+    // (receipt timeout), so a failure may have paid. Counting it keeps "at most 3" true on-chain.
+    paidCount++;
     try {
       const tx = await deps.hedera.payout(o.payer, PAYOUT_TINYBAR.toString(), `Docket ${caseId} objection ${o.seq} upheld: fee back + reward`);
-      paidCount++;
       ruling.payoutTxId = tx.txId;
       payouts.push({ seq: o.seq, account: o.payer, txId: tx.txId, link: tx.link });
       say(`seq ${o.seq} PAID ${Number(PAYOUT_TINYBAR) / 1e8} HBAR → ${o.payer} ${tx.link}`);
       await log("PAYOUT", { seq: o.seq, paid: true, account: o.payer, tinybars: PAYOUT_TINYBAR.toString(), txId: tx.txId, link: tx.link });
     } catch (e) {
-      await unpaid(`transfer failed: ${errMsg(e)}`);
+      await unpaid(`transfer failed or unconfirmed (counted against the cap; check the treasury on HashScan): ${errMsg(e)}`);
     }
   };
 
+  // Read until expiry + mirror lag. A failed read, or a message whose fee transaction the mirror hasn't
+  // indexed yet (txId ""), is never skipped past: `seen` stops before it and the read is retried.
+  let finalRetries = 0;
   for (;;) {
     const finalRead = nowS() >= expiry + MIRROR_LAG_SECONDS;
     let batch: ObjectionRead[] = [];
+    let incomplete = false;
     try {
       batch = await deps.hedera.readObjections(opts.topicId, seen);
     } catch (e) {
+      incomplete = true;
       say(`read objections failed: ${errMsg(e)}`);
     }
     for (const o of batch.sort((a, b) => a.seq - b.seq)) {
       if (o.seq <= seen) continue;
+      if (o.txId === "" && finalRetries < MAX_FINAL_RETRIES) { incomplete = true; break; } // not indexed yet
       seen = o.seq;
       await rule(o);
     }
-    if (finalRead) break;
-    await sleep(opts.pollMs ?? 5000);
+    if (finalRead && (!incomplete || finalRetries >= MAX_FINAL_RETRIES)) break;
+    if (finalRead) finalRetries++;
+    await sleep(finalRead ? 3000 : (opts.pollMs ?? 5000));
   }
 
   // 3. Close. ENS reports the name AVAILABLE a little after expiry; our own clock has already passed it.
@@ -213,19 +226,31 @@ export async function runCase(deps: CaseDeps, opts: CaseOptions): Promise<CaseRe
     say(`scheduled ${scheduled.scheduled.length} checkpoint(s) ${scheduled.link}`);
     await log("PLAN_SCHEDULED", { ...scheduled, shiftedBy: shift, mustBeFrozen: plan.conditions.mustBeFrozen });
   } catch (e) {
-    say(`openPlan failed: ${errMsg(e)}`);
-    await log("PLAN_SCHEDULED", { ok: false, error: errMsg(e) });
+    // openPlan books checkpoint 0 and then one tx per further checkpoint, so it can fail with some booked.
+    // Ask the chain what is really booked, log it, and watch that rather than nothing.
+    const booked = (await deps.hedera.checkpointEvents(caseId).catch(() => [] as CheckpointEvent[]))
+      .filter((ev) => ev.revision === 0 && ev.kind === "scheduled" && ev.index !== undefined && ev.fireAt !== undefined);
+    say(`openPlan failed: ${errMsg(e)}; ${booked.length} checkpoint(s) found booked on-chain`);
+    await log("PLAN_SCHEDULED", { ok: false, error: errMsg(e), bookedOnChain: booked.map((ev) => ({ index: ev.index, fireAt: ev.fireAt, link: ev.link })) });
+    if (booked.length > 0) {
+      scheduled = {
+        caseId, revision: 0, onchainCaseId: booked[0]!.onchainCaseId, txHash: booked[0]!.txHash,
+        scheduled: booked.map((ev) => ({ index: ev.index!, scheduleAddress: ev.scheduleAddress ?? "", fireAt: ev.fireAt! })),
+        scheduleFailed: [], link: booked[0]!.link,
+      };
+    }
   }
 
   // 5. Watch each booked checkpoint pass or fail.
   const checkpoints: CheckpointEvent[] = [];
   if (scheduled && scheduled.scheduled.length > 0 && opts.watchCheckpoints !== false) {
+    const revision = scheduled.revision;
     const waiting = new Set(scheduled.scheduled.map((s) => s.index));
     const deadline = Math.max(...scheduled.scheduled.map((s) => s.fireAt)) + CHECKPOINT_GRACE_SECONDS;
     while (waiting.size > 0 && nowS() < deadline) {
       const events = await deps.hedera.checkpointEvents(caseId).catch(() => [] as CheckpointEvent[]);
       for (const e of events) {
-        if (e.revision !== scheduled.revision || (e.kind !== "passed" && e.kind !== "failed")) continue;
+        if (e.revision !== revision || (e.kind !== "passed" && e.kind !== "failed")) continue;
         if (e.index === undefined || !waiting.has(e.index)) continue;
         waiting.delete(e.index);
         checkpoints.push(e);
