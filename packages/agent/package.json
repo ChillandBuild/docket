@@ -21,6 +21,7 @@
     "health": "tsx scripts/health.ts",
     "tx:topup-agent": "tsx scripts/topup-agent.ts",
     "tx:topup": "tsx scripts/topup-agent.ts",
+    "tx:payout-e2e": "tsx scripts/payout-e2e.ts",
     "tx:objection-e2e": "tsx scripts/objection-e2e.ts",
     "tx:ens-open-case": "tsx src/ens/cli.ts open",
     "tx:ens-bots": "tsx src/ens/cli.ts bots",
