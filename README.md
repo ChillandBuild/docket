@@ -53,7 +53,8 @@ npm run scenario:status -w @docket/agent  # staged USDX price, supply, attacker 
 ```
 
 ## What's real and what's simulated
-- Real: the Docket contract and every check it makes at fire time; HIP-1215 scheduling; SaucerSwap swaps; the HIP-991 objection fee; the HCS log; mainnet reads for the live verdict.
+- Real: the Docket contract and every check it makes at fire time; HIP-1215 scheduling; SaucerSwap swaps; the HIP-991 objection fee; objection payouts (HBAR to the account that paid, read from the chain); the HCS log; mainnet reads for the live verdict; the hosted health monitor (`npm run monitor`, read-only).
+- Testnet HBAR only: every Hedera transaction runs on testnet, ENS on Sepolia. Nothing touches mainnet funds.
 - STAGED (created by us to play the crisis): the USDX token and its pool, the issuer, attackers 0.0.A and 0.0.B, the objector bots, and every market move in row 11. Amounts are at demo scale: 1M USDX in the story is 1 USDX on chain.
 - Simulated or mocked: TODO (B: brain and page).
 

@@ -85,3 +85,21 @@ npm run tx:topup-agent -w @docket/agent -- 40 # operator → agent gas
 ## 6. Budget (testnet HBAR, Dec 4 16:20 IST)
 
 Operator ≈ 135, agent ≈ 62, Docket ≈ 28 → about **4 hero runs**. Run `npm run health` before a demo take; top the operator up from the portal faucet when it warns.
+
+## 7. Update Sat Dec 5, 17:45 IST (branch `a/s3`, ahead of `main`; merge at S3)
+
+Done since your handoff:
+- **Scenario staged for your true-objection run**: attacker B holds 2 USDX, unfrozen (refs.md "Scenario staged for B"). Not reset yet: tell A when your UPHELD run is done.
+- **bot1 and bot2 topped up** (+6, +3 HBAR). `npm run tx:topup -w @docket/agent -- <account> <hbar>` funds any named account.
+- **`hedera.payout` proven on chain** (`tx:payout-e2e`, refs.md "Payout e2e"): pays the payer read from the chain, 2 + 3 HBAR, memo names the objection. Your lifecycle decides *whether* to pay; the transfer itself works.
+- **Hosting (A10)**: `npm run monitor` serves `GET /` and `GET /health` and posts health changes to a Discord webhook. `railway.json` deploys it on Railway. It needs no keys. Your API can take over the HTTP side later and import `health()`.
+- `objection-e2e` posts as full ENS names (`kavya-bot.docket.eth`).
+
+S3 agenda (A's items):
+1. Merge `a/s3` → `main`.
+2. **Railway start command**: today `npm run monitor`. When `src/api` exists, which process does Railway run (one server that mounts `/health`, or two services)?
+3. **Objection topic switch**: once `FEE_COLLECTOR_PUBLIC_KEYS` is in A's `.env`, `setup:accounts` creates the 2-of-2 collector and the real paid topic, and `topics.objections` in deployments/testnet.json changes. Your scripts read it from there, so nothing to edit; just know the ID changes.
+4. **env.example** (shared): add `DISCORD_WEBHOOK_URL=`, `PORT=`, `MONITOR_INTERVAL_MIN=`.
+5. CLAUDE.md stack line → judge on gpt-5.2 via Vercel AI Gateway (your item).
+6. PRD §8.3 `lower_ceiling` carries `newMinAmountOut` (a tighter ceiling = a higher minimum output): keep the name and document it, or rename at S3? Types are locked, so agree it together.
+7. Tick A0–A9 in TEAM_PLAN; A10 partly done (monitor ready; deploy pending).
