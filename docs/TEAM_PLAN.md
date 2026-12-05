@@ -121,7 +121,7 @@ Until S2, B codes against a mock of A's Hedera module with exactly these signatu
 **Goal:** a judge opens the hosted page, files an objection on the open case, and watches it get ruled and paid, with no terminal and nothing hard-coded.
 
 ### Tasks
-- [ ] **B0. Step 0 (both, about 1 h):**
+- [x] **B0. Step 0 (both, about 1 h):** done Dec 4–5: Sepolia wallet funded, model key in `.env` (Vercel AI Gateway, Dec 5), `docket.eth` registered (refs.md).
   - A Sepolia wallet with Sepolia ETH.
   - The Claude API key in `.env`.
   - Find out whether `docket.eth` is free on Sepolia ENSv2; if not, pick a close name today and use it everywhere.
@@ -129,20 +129,20 @@ Until S2, B codes against a mock of A's Hedera module with exactly these signatu
   - Give `docket.eth` its own registry.
   - Register a 10-minute subname with text records, and read it back through the Universal Resolver.
   - Set an objector name's Hedera account and read it back. Decide: an address record with coin type 3030 (Hedera's SLIP-44 number), or a text record `hedera.account`.
-- [x] **B2. Judge and tighten-only guard:** built Dec 5 (`src/brain/guard.ts`, `src/brain/judge.ts`). Changed: the judge gets a sealed evidence pack instead of lookup tools (docs/DECISIONS.md). Live Claude test still to run.
+- [x] **B2. Judge and tighten-only guard:** built Dec 5 (`src/brain/guard.ts`, `src/brain/judge.ts`). Changed: the judge gets a sealed evidence pack instead of lookup tools (docs/DECISIONS.md). Live test done Dec 5 on openai/gpt-5.2: REJECTED (seq 5), UPHELD (seq 6), case-0003 (refs.md).
   - The judge is Claude with read-only tools (mirror-node lookups through A's module) and returns a fixed-shape `Ruling`.
   - The guard is plain code that drops any `PlanChange` that raises the size, changes the token or changes the recipient.
   - Test it with hostile objections (prompt injection, "send 1000 HBAR to…", fake evidence).
-- [ ] **B3. Planner:**
+- [x] **B3. Planner:** built Dec 6 (`src/brain/planner.ts`): the model proposes, code bounds it (budget cap, known accounts, 1–3 checkpoints, price ceiling → minimum output), code baseline if no model. `plan:preview` shows it on live reads. Everyday swaps that pass still need a pool route (A).
   - Everyday plan: size, route, and a key audit of every token.
   - Crisis checklist: cause, checkpoints, ceiling, who gets repaid.
   - Output is a `Plan` that maps directly to `IDocket.Conditions`.
-- [ ] **B4. Case lifecycle:** plan → open the case name → poll objections → check that the payer equals the account the name lists (refused unread otherwise) → rule → pay → close at expiry → `openPlan` → watch the checkpoints. Every step goes to `logToHcs`.
-- [ ] **B5. ENS module:** `openCase`, `closeCase`, `resolveHederaAccount` and `registerGuest`.
+- [x] **B4. Case lifecycle:** done Dec 5–6 (`src/brain/lifecycle.ts`): case-0003 ran end to end (refs.md). Re-plan after the wipe: `tx:replan-case` (Dec 6, not run live yet). plan → open the case name → poll objections → check that the payer equals the account the name lists (refused unread otherwise) → rule → pay → close at expiry → `openPlan` → watch the checkpoints. Every step goes to `logToHcs`.
+- [x] **B5. ENS module:** done Dec 5 (`src/ens/`): case-0002/0003, kavya-bot, spam-bot, anon, guest-1..3 registered and read back live (refs.md). `openCase`, `closeCase`, `resolveHederaAccount` and `registerGuest`.
   - Bot names: `kavya-bot`, `spam-bot`, and `anon` (which lists a different account, to show the refusal).
   - Guest names for judges.
-- [ ] **B6. API** (§2), with a rate limit and at most 3 upheld payouts per case.
-- [ ] **B7. Demo page** (`packages/nextjs/`), built against fixtures from the start:
+- [x] **B6. API** (§2): done Dec 5–6 (`src/api/`, `npm run agent`), security-reviewed. Rate limits: 3/IP/10 min, 4/case, 6/hour; payouts capped at 3 in the lifecycle., with a rate limit and at most 3 upheld payouts per case.
+- [x] **B7. Demo page** (`packages/nextjs/`): done Dec 6, checked in the browser on live data; not hosted yet. Built against fixtures from the start:
   - Case timeline and a countdown read from the ENS expiry.
   - Objection form: "as guest" or "from an unlisted account".
   - Rulings with reasons, and links to HashScan, Sepolia Etherscan and the HCS log.
