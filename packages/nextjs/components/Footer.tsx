@@ -1,17 +1,14 @@
 import React from "react";
-import { HederaPortalFaucet } from "@scaffold-hbar-ui/components";
-import { hedera } from "viem/chains";
+import Link from "next/link";
 import { CurrencyDollarIcon } from "@heroicons/react/24/outline";
 import { SwitchTheme } from "~~/components/SwitchTheme";
 import { useFetchHbarPrice } from "~~/hooks/scaffold-hbar";
-import { useTargetNetwork } from "~~/hooks/scaffold-hbar/useTargetNetwork";
+import { IDS } from "~~/utils/docket/config";
 
 /**
  * Site footer
  */
 export const Footer = () => {
-  const { targetNetwork } = useTargetNetwork();
-  const isTestnet = targetNetwork.id !== hedera.id;
   const { price: nativeCurrencyPrice } = useFetchHbarPrice();
 
   return (
@@ -27,38 +24,34 @@ export const Footer = () => {
                 </div>
               </div>
             )}
-            {isTestnet && <HederaPortalFaucet showIcon />}
           </div>
           <SwitchTheme className="pointer-events-auto" />
         </div>
       </div>
       <div className="w-full">
         <ul className="menu menu-horizontal w-full">
-          <div className="flex justify-center items-center gap-3 text-sm w-full text-base-content/60">
+          <div className="flex flex-wrap justify-center items-center gap-3 text-sm w-full text-base-content/60">
             <a
-              href="https://github.com/hedera-dev/scaffold-hbar"
+              href={`https://hashscan.io/testnet/topic/${IDS.logTopic}`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="link hover:text-primary"
             >
-              GitHub
+              HCS log
             </a>
             <span className="opacity-30">|</span>
-            <span>
-              Built on{" "}
-              <a
-                href="https://hedera.com/"
-                target="_blank"
-                rel="noreferrer"
-                className="font-semibold link hover:text-primary"
-              >
-                Hedera
-              </a>
-            </span>
-            <span className="opacity-30">|</span>
-            <a href="https://docs.hedera.com/" target="_blank" rel="noreferrer" className="link hover:text-primary">
-              Docs
+            <a
+              href={`https://hashscan.io/testnet/contract/${IDS.docketContract}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link hover:text-primary"
+            >
+              Docket contract
             </a>
+            <span className="opacity-30">|</span>
+            <Link href="/proof" className="link hover:text-primary">
+              What&apos;s real, what&apos;s staged
+            </Link>
           </div>
         </ul>
       </div>

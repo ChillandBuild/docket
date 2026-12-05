@@ -6,8 +6,8 @@ import "~~/styles/globals.css";
 import { getMetadata } from "~~/utils/scaffold-hbar/getMetadata";
 
 export const metadata = getMetadata({
-  title: "Scaffold-HBAR",
-  description: "Built with Scaffold-HBAR",
+  title: "Docket",
+  description: "A treasury agent on Hedera that puts every stablecoin trade on trial before it runs.",
 });
 
 const ScaffoldHbarApp = ({ children }: { children: React.ReactNode }) => {

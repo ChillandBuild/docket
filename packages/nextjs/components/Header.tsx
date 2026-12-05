@@ -4,8 +4,7 @@ import React, { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bars3Icon, BugAntIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
-import { RainbowKitCustomConnectButton } from "~~/components/scaffold-hbar";
+import { Bars3Icon, ScaleIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
 import { useOutsideClick } from "~~/hooks/scaffold-hbar";
 
 type HeaderMenuLink = {
@@ -14,20 +13,17 @@ type HeaderMenuLink = {
   icon?: React.ReactNode;
 };
 
+// The scaffold's Debug and Block Explorer pages still exist at /debug and /blockexplorer, just not in the nav.
 export const menuLinks: HeaderMenuLink[] = [
   {
-    label: "Home",
+    label: "Cases",
     href: "/",
+    icon: <ScaleIcon className="h-4 w-4" />,
   },
   {
-    label: "Debug Contracts",
-    href: "/debug",
-    icon: <BugAntIcon className="h-4 w-4" />,
-  },
-  {
-    label: "Block Explorer",
-    href: "/blockexplorer",
-    icon: <MagnifyingGlassIcon className="h-4 w-4" />,
+    label: "Proof",
+    href: "/proof",
+    icon: <ShieldCheckIcon className="h-4 w-4" />,
   },
 ];
 
@@ -37,7 +33,7 @@ export const HeaderMenuLinks = () => {
   return (
     <>
       {menuLinks.map(({ label, href, icon }) => {
-        const isActive = pathname === href;
+        const isActive = href === "/" ? pathname === "/" || pathname.startsWith("/case") : pathname.startsWith(href);
         return (
           <li key={href}>
             <Link
@@ -88,9 +84,9 @@ export const Header = () => {
             <Image alt="Hedera icon" className="cursor-pointer hidden dark:block" fill src="/Hedera-Icon-White.svg" />
           </div>
           <div className="flex flex-col">
-            <span className="font-bold leading-tight text-base">Scaffold-HBAR</span>
+            <span className="font-bold leading-tight text-base">Docket</span>
             <span className="text-[10px] tracking-wider uppercase text-base-content/50 font-medium">
-              Built on Hedera
+              Trades on trial · Hedera + ENS
             </span>
           </div>
         </Link>
@@ -99,7 +95,7 @@ export const Header = () => {
         </ul>
       </div>
       <div className="navbar-end grow mr-4">
-        <RainbowKitCustomConnectButton />
+        <span className="badge badge-warning badge-outline text-xs">testnet + Sepolia · STAGED demo</span>
       </div>
     </div>
   );
