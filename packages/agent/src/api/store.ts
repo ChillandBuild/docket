@@ -35,6 +35,7 @@ export interface CheckpointView {
   codeName?: string;
   amountIn?: string;
   amountOut?: string;
+  poolPriceUsd?: number; // refused: the pool's price at that moment (what the buy would have paid)
   link: string;
 }
 
@@ -175,7 +176,7 @@ export function buildCase(caseId: string, entries: LoggedEntry[], nowS: number, 
       }
       case "CHECKPOINT":
         if (num(d.index) !== undefined && (d.kind === "passed" || d.kind === "failed")) {
-          checkpoints.push({ revision: num(d.revision) ?? 0, index: num(d.index)!, kind: d.kind, codeName: str(d.codeName), amountIn: str(d.amountIn), amountOut: str(d.amountOut), link: safeLink(d.link) ?? "" });
+          checkpoints.push({ revision: num(d.revision) ?? 0, index: num(d.index)!, kind: d.kind, codeName: str(d.codeName), amountIn: str(d.amountIn), amountOut: str(d.amountOut), poolPriceUsd: num(d.poolPriceUsd), link: safeLink(d.link) ?? "" });
         }
         break;
     }

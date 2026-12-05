@@ -233,6 +233,13 @@ describe("runCase", () => {
     expect(hedera.state.log.find((e) => e.kind === "PLAN_SCHEDULED")?.data).toMatchObject({ ok: false, bookedOnChain: [expect.objectContaining({ index: 0 })] });
   });
 
+  it("logs the pool's price when a checkpoint is refused (what the old plan would have paid)", async () => {
+    const { deps, opts, hedera } = setup({ objections: () => [] });
+    const r = await runCase(deps, { ...opts, poolId: "0.0.11726429" }); // the mock pool reads $0.62
+    expect(r.checkpoints[0]?.kind).toBe("failed");
+    expect(hedera.state.log.find((e) => e.kind === "CHECKPOINT")?.data).toMatchObject({ kind: "failed", poolPriceUsd: 0.62, revision: 0 });
+  });
+
   it("moves checkpoints that would fire too soon later, never earlier", async () => {
     const { deps, opts, hedera } = setup({ objections: () => [] });
     opts.plan.checkpoints[0]!.fireAt = Math.floor(Date.now() / 1000); // already past by close

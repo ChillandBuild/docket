@@ -246,13 +246,17 @@ export async function runCase(deps: CaseDeps, opts: CaseOptions): Promise<CaseRe
   // 5. Watch each booked checkpoint pass or fail.
   const checkpoints =
     scheduled && opts.watchCheckpoints !== false
-      ? await watchCheckpoints(deps, caseId, scheduled, log, opts.checkpointPollMs ?? 15_000)
+      ? await watchCheckpoints(deps, caseId, scheduled, log, opts.checkpointPollMs ?? 15_000, poolPrice(deps.hedera, opts.poolId))
       : [];
 
   return { caseId, name: opened.name, expiry, rulings, payouts, plan, scheduled, checkpoints, logFailures };
 }
 
 type Log = (kind: LogKind, data: unknown) => Promise<void>;
+
+/** The pool's USD price right now, or null: logged when a checkpoint is refused ("it would have bought at…"). */
+export const poolPrice = (h: HederaModule, poolId: string | null) =>
+  poolId ? () => h.poolState(poolId).then((p) => (Number.isFinite(p.priceUsd) ? p.priceUsd : null)).catch(() => null) : undefined;
 
 /** Poll the contract's events until every booked checkpoint of this revision passed or failed (or a deadline). */
 export async function watchCheckpoints(
@@ -261,6 +265,7 @@ export async function watchCheckpoints(
   scheduled: OpenPlanResult,
   log: Log,
   pollMs: number,
+  priceNow?: () => Promise<number | null>,
 ): Promise<CheckpointEvent[]> {
   const nowS = () => Math.floor((deps.nowMs ?? Date.now)() / 1000);
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
@@ -278,8 +283,11 @@ export async function watchCheckpoints(
       waiting.delete(e.index);
       out.push(e);
       say(`checkpoint ${e.index} (revision ${revision}) ${e.kind.toUpperCase()}${e.codeName ? ` ${e.codeName}` : ""} ${e.link}`);
+      // A refused buy: what the pool would have charged, so the page can show what the refusal avoided.
+      const poolPriceUsd = e.kind === "failed" && priceNow ? await priceNow() : null;
       await log("CHECKPOINT", {
         revision, index: e.index, kind: e.kind, code: e.code, codeName: e.codeName, amountIn: e.amountIn, amountOut: e.amountOut, txHash: e.txHash, link: e.link,
+        ...(poolPriceUsd !== null && { poolPriceUsd }),
       });
     }
     if (waiting.size > 0) await sleep(pollMs);
