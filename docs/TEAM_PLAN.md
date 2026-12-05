@@ -148,13 +148,13 @@ Until S2, B codes against a mock of A's Hedera module with exactly these signatu
   - Rulings with reasons, and links to HashScan, Sepolia Etherscan and the HCS log.
   - The replays and the live verdict.
 - [x] **B8. Replays:** USR and USDC[hts] from recorded public inputs, each showing "price rule says X, Docket says Y". Done Dec 6 (`src/api/replays.ts`, page `/replays`): Docket's side is the live verdict's code rule plus a supply check, not the model; every number sourced.
-- [ ] **B9. Write-ups:**
+- [x] **B9. Write-ups:** done Dec 6: README ENS + AI-use sections and B's proof rows, `docs/ENS_USAGE.md`, the ENS half of `docs/PRIZES.md`; the live ENS refusal is case-0003 seq 8 (refs.md). DECISIONS.md done Dec 5.
   - `docs/DECISIONS.md`: what the AI decides vs. what the contract checks. This is a Hedera requirement.
   - The ENS usage table: feature → file:line.
   - A live Sepolia test that shows the ENS refusal.
   - The README's ENS and AI-use sections.
   - The ENS half of `docs/PRIZES.md`.
-- [ ] **B10. Video script** (§7). Rehearse it with A playing the judge.
+- [x] **B10. Video script** (§7): written Dec 6 (`docs/VIDEO_SCRIPT.md`, beat status marked). Rehearse it with A playing the judge (S5).
 
 ### Done when
 The whole demo script (§7) can be clicked through on the hosted URL in a private window, with no terminal. Every ENS read is live.

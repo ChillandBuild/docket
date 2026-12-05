@@ -20,10 +20,10 @@
 | Case lifecycle (B4) must cap what the guard can't see: total delay vs the case's ENS expiry and HIP-1215 max delay, max 3 upheld rulings per case, and HTML-escape ruling/refusal reasons on the page and truncate them for HCS (~1 KB) | High | Open |
 | Planner (B3) must never emit reserveToken set with reserveAccount null and minReserve > 0 (Docket.sol would read balanceOf(0x0): unfillable) | Medium | Open |
 | True objection that changes the plan: rerun `tx:rule-one-objection` after A runs `tx:scenario attack` (docs/handoff-B-to-A.md); expect UPHELD, mustBeFrozen [A] → [A, B] | High | Waiting on A |
-| Tick B5 in TEAM_PLAN (openCase, closeCase, resolveHederaAccount, registerGuest built); B2's "Live Claude test" note is now "live on gpt-5.2" | Medium | Open (shared file: at S3) |
+| Tick B5 in TEAM_PLAN (openCase, closeCase, resolveHederaAccount, registerGuest built); B2's "Live Claude test" note is now "live on gpt-5.2" | Medium | Done 2026-12-06 (B0, B3-B8 ticked; B2 note updated) |
 | CLAUDE.md stack line still says the agent uses the Anthropic SDK: now gpt-5.2 via Vercel by default | Medium | Done 2026-12-06 (S3 agenda item 5; also Prem's Node path) |
 | B4: fold readHoldings into gatherEvidence with a code-chosen account list (plan's mustBeFrozen + the token's top holders from the mirror node); drop the "account freeze status" unavailable placeholder | Medium | Open |
-| Run `tx:ens-bots` (spam-bot, anon) and test registerGuest live | Medium | Open |
+| Run `tx:ens-bots` (spam-bot, anon) and the guest names live | Medium | Done 2026-12-05 (refs.md: objector names, guest-1..3 via tx:ens-guests) |
 
 ## Known Tech Debt
 None logged yet. Code arrived with A's S1 merge (Dec 4): Docket.sol, packages/agent (hedera, scenario, shared) and gate checks 1–4.
@@ -33,3 +33,6 @@ None logged yet. Code arrived with A's S1 merge (Dec 4): Docket.sol, packages/ag
 | B7 page: render every API string (objection text, ensName, ruling reason) as text, never HTML or an href; links come pre-filtered to hashscan.io/testnet and sepolia.etherscan.io (store.ts safeLink) | High | Open 2026-12-05 (B6 security review) |
 | Guest accounts fund only ~6 page objections (8 HBAR each, ~3.1 per objection): top them up before judging (Dec 7) or the API answers 503; /api/health shows their balances | High | Open 2026-12-05 |
 | A: cap HCS objections at one chunk with .setMaxChunks(1) in hedera/objections.ts (each chunk pays the fee); B's API already refuses bodies over 900 bytes | Low | Open 2026-12-05 (for A) |
+
+| Run the planner live once (`plan:preview`, ~$0.03 on the gateway) and a case with it, then add the refs.md row and flip VIDEO_SCRIPT beats 3 and 7 | High | Open 2026-12-06 |
+| Before recording the video, freeze attacker A too (case-0003 refused with A and B both unfrozen, so 'refused because B isn't frozen' needs A frozen) | High | Open 2026-12-06 (docs review) |
