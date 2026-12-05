@@ -63,11 +63,12 @@ describe("case store (real case-0003 log)", () => {
     const store = new CaseStore(get, LOG, 5000, () => t);
     expect((await store.list()).map((c) => c.id)).toEqual(["case-0003"]);
     expect(paths).toEqual([`/topics/${LOG}/messages?order=asc&limit=100`, `/topics/${LOG}/messages?page2`]);
+    const logReads = () => paths.filter((p) => p.startsWith(`/topics/${LOG}/`)).length; // get() also reads objection texts
     await store.get("case-0003");
-    expect(paths).toHaveLength(2); // cached
+    expect(logReads()).toBe(2); // cached
     t += 6000;
     await store.get("case-0003");
-    expect(paths).toHaveLength(4);
+    expect(logReads()).toBe(4);
     expect(await store.get("../etc")).toBeNull();
   });
 });
