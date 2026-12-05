@@ -14,6 +14,7 @@ import { runStagedCase } from "../brain/staged-case.js";
 import { ObjectionDesk, type SubmitAsGuest } from "./objections.js";
 import { cached, createApi } from "./server.js";
 import { CaseStore } from "./store.js";
+import { replays } from "./replays.js";
 import { ruleLiveVerdict } from "./verdict.js";
 
 const GUESTS = 3;
@@ -45,7 +46,7 @@ const server = createApi({
   desk: new ObjectionDesk(submitAsGuest, GUESTS, parentName(), Date.now, canPay),
   health: cached(health, 15_000),
   liveVerdict: cached(async () => ruleLiveVerdict(await liveVerdictInputs()), 60_000), // mainnet reads, a code rule
-  replays: async () => [], // B8
+  replays, // B8: recorded incidents, static
   pageOrigin: process.env.DOCKET_PAGE_ORIGIN ?? "http://localhost:3000",
   trustProxy: process.env.TRUST_PROXY === "1",
   log: say,

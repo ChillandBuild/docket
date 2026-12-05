@@ -2,7 +2,7 @@
 //   GET  /api/cases                     CaseSummary[]          (from the HCS log)
 //   GET  /api/cases/:id                 CaseDetail             (from the HCS log)
 //   POST /api/cases/:id/objections      { text, as } → { seq, txId }   rate-limited
-//   GET  /api/replays                   Replay[]               (B8; empty until then)
+//   GET  /api/replays                   Replay[]               (recorded incidents, ruled by verdict.ts's code)
 //   GET  /api/verdict/live              mainnet USDC[hts] vs native USDC inputs (read-only)
 //   GET  /api/health                    agent, mirror node, ENS, treasury and guest balances
 // The 3-upheld-payout cap lives in the lifecycle, where money moves; the API only shows payoutsLeft.

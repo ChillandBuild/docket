@@ -50,17 +50,26 @@ function view(audit: TokenAudit, market: MarketPrice): TokenView {
   };
 }
 
-/** Why `t` is not safe to buy, or [] if it is. */
-export function problems(t: TokenView): string[] {
-  const out: string[] = [];
-  if (t.priceUsd === null) out.push("no live pool price");
-  else if (Math.abs(t.priceUsd - 1) > PEG_BAND) out.push(`trades at ${usd(t.priceUsd)}, ${pct(Math.abs(1 - t.priceUsd))} off $1`);
-  if (t.liquidityUsd < MIN_LIQUIDITY_USD) out.push(`pool holds only ${money(t.liquidityUsd)} (under ${money(MIN_LIQUIDITY_USD)})`);
-  return out;
+/** Why a price is off peg (null when it is within PEG_BAND of $1). Shared by the live verdict and the replays. */
+export function priceProblem(priceUsd: number | null): string | null {
+  if (priceUsd === null) return "no live pool price";
+  return Math.abs(priceUsd - 1) > PEG_BAND ? `trades at ${usd(priceUsd)}, ${pct(Math.abs(1 - priceUsd))} off $1` : null;
 }
 
-export function ruleLiveVerdict(inputs: LiveVerdictInputs): LiveVerdict {
-  const tokens = [view(inputs.usdcHts.audit, inputs.usdcHts.market), view(inputs.usdcNative.audit, inputs.usdcNative.market)];
+/** Why a pool is too shallow to vouch for a price, or null. */
+export function liquidityProblem(liquidityUsd: number): string | null {
+  return liquidityUsd < MIN_LIQUIDITY_USD ? `pool holds only ${money(liquidityUsd)} (under ${money(MIN_LIQUIDITY_USD)})` : null;
+}
+
+/** Why `t` is not safe to buy, or [] if it is. */
+export function problems(t: TokenView): string[] {
+  return [priceProblem(t.priceUsd), liquidityProblem(t.liquidityUsd)].filter((r): r is string => r !== null);
+}
+
+export type TokenRuling = Pick<LiveVerdict, "priceRuleBuys" | "docketBuys" | "refused" | "summary">;
+
+/** The ruling over a set of lookalike tokens: what a price rule buys, what Docket buys, and why it refuses the rest. */
+export function judgeTokens(tokens: TokenView[]): TokenRuling {
   const priced = tokens.filter((t) => t.priceUsd !== null).sort((a, b) => a.priceUsd! - b.priceUsd!);
   const priceRuleBuys = priced[0]?.tokenId ?? null;
   const safe = tokens.filter((t) => problems(t).length === 0).sort((a, b) => b.liquidityUsd - a.liquidityUsd);
@@ -79,5 +88,10 @@ export function ruleLiveVerdict(inputs: LiveVerdictInputs): LiveVerdict {
     : priceRuleBuys === docketBuys
       ? `The price rule and Docket agree: ${docketBuys}.`
       : `A price rule buys ${priceRuleBuys}, the cheaper "${tokens.find((t) => t.tokenId === priceRuleBuys)?.name}". Docket refuses it and buys ${docketBuys}.`;
-  return { tokens, priceRuleBuys, docketBuys, refused, summary, rule: "code", readAt: inputs.readAt };
+  return { priceRuleBuys, docketBuys, refused, summary };
+}
+
+export function ruleLiveVerdict(inputs: LiveVerdictInputs): LiveVerdict {
+  const tokens = [view(inputs.usdcHts.audit, inputs.usdcHts.market), view(inputs.usdcNative.audit, inputs.usdcNative.market)];
+  return { tokens, ...judgeTokens(tokens), rule: "code", readAt: inputs.readAt };
 }
