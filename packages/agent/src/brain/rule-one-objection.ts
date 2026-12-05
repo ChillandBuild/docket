@@ -5,11 +5,12 @@
 //
 // Steps: bot1 posts an objection as kavya-bot.docket.eth → read back through hedera.readObjections →
 // admit only if the payer is the account the ENS name lists → read evidence → Claude rules → guard decides.
-// Without ANTHROPIC_API_KEY it stops after the admission check and says so.
+// Judge: AI_GATEWAY_API_KEY (openai/gpt-5.2 via Vercel) or ANTHROPIC_API_KEY; with neither it stops after step 4.
 import { hedera, submitObjection, type ObjectionRead } from "../hedera/index.js";
 import { deployments, mirror, named } from "../hedera/config.js";
 import { resolveHederaAccount } from "../ens/index.js";
-import { claudeJudgeModel, gatherEvidence, judgeObjection, type JudgeEvidence } from "./judge.js";
+import { gatherEvidence, judgeObjection, type JudgeEvidence } from "./judge.js";
+import { pickJudgeModel } from "./gateway.js";
 import type { Plan } from "../shared/types.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -91,11 +92,13 @@ const evidence = await gatherEvidence(hedera, plan, d.saucerswapV1?.pairUsdxWhba
 evidence.accountFreeze = await readFreeze([attackerA, attackerB], usdx);
 evidence.unavailable = evidence.unavailable.filter((u) => !u.startsWith("account freeze"));
 console.log(`4 evidence freeze ${JSON.stringify(evidence.accountFreeze)}; unavailable ${JSON.stringify(evidence.unavailable)}`);
-if (!process.env.ANTHROPIC_API_KEY) {
-  console.log("5 judge    SKIPPED: no ANTHROPIC_API_KEY in .env");
+const judge = pickJudgeModel();
+if (!judge) {
+  console.log("5 judge    SKIPPED: no AI_GATEWAY_API_KEY or ANTHROPIC_API_KEY in .env");
   process.exit(0);
 }
-const j = await judgeObjection({ plan, objection: o, evidence }, claudeJudgeModel());
-console.log(`5 ruling   ${j.ruling.verdict.toUpperCase()}: ${j.ruling.reason}`);
+console.log(`5 judge    ${judge.label}`);
+const j = await judgeObjection({ plan, objection: o, evidence }, judge.model);
+console.log(`6 ruling   ${j.ruling.verdict.toUpperCase()}: ${j.ruling.reason}`);
 console.log(`           change ${JSON.stringify(j.ruling.change)}`);
 console.log(`           mustBeFrozen before ${JSON.stringify(plan.conditions.mustBeFrozen)} → after ${JSON.stringify(j.plan.conditions.mustBeFrozen)}`);

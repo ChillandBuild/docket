@@ -39,3 +39,15 @@ An objection is upheld (and paid 2 + 3 HBAR) only when the guard applied a real 
 Unknown kinds, extra fields, bad numbers, unfreezable accounts and over-large steps are refused, and
 every approved plan is re-checked as a whole against the old one. Reviewed adversarially; details in
 the commit "Add the tighten-only guard for judge rulings (B2a)".
+
+### 2026-12-05: the judge runs on openai/gpt-5.2 through Vercel AI Gateway
+The team has $5 of free Vercel AI Gateway credit and no Anthropic key yet. The gateway's free tier covers
+OpenAI models but no Claude model (vercel.com/ai-gateway/models?freeTier=true, read Dec 5), so the judge
+uses `openai/gpt-5.2` through the gateway's OpenAI-format endpoint with a strict JSON schema
+(`src/brain/gateway.ts`). `pickJudgeModel` uses AI_GATEWAY_API_KEY first, then ANTHROPIC_API_KEY.
+- **Why gpt-5.2:** the strongest free-tier model with strict JSON output; resisting stranger-written text is the
+  judge's whole job. About $0.03 a ruling, so ~150 rulings on $5. JUDGE_GATEWAY_MODEL=openai/gpt-5-mini is the cheap switch.
+- **What stays the same:** the prompt, the sealed evidence pack, the guard and "no change, no payout". A fooled
+  model still can only propose; the guard decides.
+- **Cost:** Vercel and OpenAI see the (STAGED) objection text and evidence. CLAUDE.md's stack line still says
+  the Anthropic SDK: update it at the next sync point.
