@@ -26,7 +26,8 @@
     "ens:read": "tsx src/ens/cli.ts read",
     "tx:rule-one-objection": "tsx src/brain/rule-one-objection.ts",
     "tx:run-case": "tsx src/brain/run-case.ts",
-    "agent": "tsx src/api/main.ts"
+    "agent": "tsx src/api/main.ts",
+    "tx:ens-guests": "tsx src/ens/cli.ts guests"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",

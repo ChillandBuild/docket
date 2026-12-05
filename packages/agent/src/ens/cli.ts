@@ -1,6 +1,7 @@
 // ENS module from the command line (B5). Sends SEPOLIA transactions; run through the npm scripts:
 //   npm run tx:ens-open-case -w @docket/agent -- [case-NNNN] [minutes]   open a case (default 10 min)
 //   npm run tx:ens-bots -w @docket/agent                                  kavya-bot, spam-bot, anon
+//   npm run tx:ens-guests -w @docket/agent                                guest-1..3 → guest1..3 (page objections)
 //   npm run ens:read -w @docket/agent -- <case-NNNN | name.docket.eth>    read only
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -37,11 +38,19 @@ async function main() {
       for (const t of r.txs) console.log(`${t.step}: ${t.etherscan}`);
       console.log(`${r.name} → hedera.account ${await resolveHederaAccount(r.name)}`);
     }
+  } else if (cmd === "guests") {
+    // STAGED guest names the API signs page objections with: guest-N lists guestN, so "unlisted" (guest N
+    // claiming guest-(N+1)) is refused. Fixed pairs, not registerGuest's first-free pick, so the API's mapping holds.
+    for (const n of [1, 2, 3]) {
+      const r = await registerObjector(`guest-${n}`, acct(`guest${n}`));
+      for (const t of r.txs) console.log(`${t.step}: ${t.etherscan}`);
+      console.log(`${r.name} → hedera.account ${await resolveHederaAccount(r.name)}`);
+    }
   } else if (cmd === "read" && arg1) {
     if (CASE_LABEL_RE.test(arg1)) console.log(JSON.stringify({ ...(await readCase(arg1)), close: await closeCase(arg1) }, null, 2));
     else console.log(`${arg1} → hedera.account ${await resolveHederaAccount(arg1)}`);
   } else {
-    console.log("usage: cli.ts open [case-NNNN] [minutes] | bots | read <case-NNNN | name>");
+    console.log("usage: cli.ts open [case-NNNN] [minutes] | bots | guests | read <case-NNNN | name>");
     process.exitCode = 2;
   }
 }
