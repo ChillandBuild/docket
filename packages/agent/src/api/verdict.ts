@@ -35,7 +35,8 @@ export interface LiveVerdict {
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const usd = (x: number) => (x >= 1000 ? `$${Math.round(x).toLocaleString("en-US")}` : `$${x.toFixed(3)}`);
+const usd = (x: number) => `$${x.toFixed(3)}`; // a price
+const money = (x: number) => (x >= 1 ? `$${Math.round(x).toLocaleString("en-US")}` : `$${x.toFixed(2)}`); // an amount
 
 function view(audit: TokenAudit, market: MarketPrice): TokenView {
   return {
@@ -54,7 +55,7 @@ export function problems(t: TokenView): string[] {
   const out: string[] = [];
   if (t.priceUsd === null) out.push("no live pool price");
   else if (Math.abs(t.priceUsd - 1) > PEG_BAND) out.push(`trades at ${usd(t.priceUsd)}, ${pct(Math.abs(1 - t.priceUsd))} off $1`);
-  if (t.liquidityUsd < MIN_LIQUIDITY_USD) out.push(`pool holds only ${usd(t.liquidityUsd)} (under ${usd(MIN_LIQUIDITY_USD)})`);
+  if (t.liquidityUsd < MIN_LIQUIDITY_USD) out.push(`pool holds only ${money(t.liquidityUsd)} (under ${money(MIN_LIQUIDITY_USD)})`);
   return out;
 }
 
