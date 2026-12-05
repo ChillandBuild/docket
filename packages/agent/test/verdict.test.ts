@@ -75,3 +75,11 @@ describe("objection text", () => {
     expect((await fresh.get("case-0003"))!.objections.every((o) => o.text === null)).toBe(true);
   });
 });
+
+describe("peg band", () => {
+  it("treats the measurement noise seen live (native USDC at $1.034) as at peg, and a real depeg as not", () => {
+    const v = ruleLiveVerdict(inputs([0.41, 314], [1.034, 2_000_000]));
+    expect(v.docketBuys).toBe("0.0.456858");
+    expect(ruleLiveVerdict(inputs([0.41, 314], [1.06, 2_000_000])).docketBuys).toBeNull();
+  });
+});

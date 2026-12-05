@@ -1,12 +1,16 @@
 // The live verdict (PRD §8.2 GET /api/verdict/live; demo 0:00–0:20): two Hedera mainnet tokens both called
 // "USD Coin". A price rule buys the cheaper one. Docket's rule, in plain code over live mainnet reads (no model,
-// so nothing can steer it): buy only a token trading within PEG_BAND of $1 in a pool deep enough to trust,
+// so nothing can steer it): buy only a token trading within PEG_BAND (5%) of $1 in a pool deep enough to trust,
 // prefer the deeper one, and refuse the other with its reasons.
 import type { LiveVerdictInputs, MarketPrice } from "../hedera/market.js";
 import type { TokenAudit } from "../shared/types.js";
 
-/** Within 2% of $1 counts as at peg. */
-export const PEG_BAND = 0.02;
+/**
+ * Within 5% of $1 counts as at peg. The price is measured through a SaucerSwap HBAR pool and the network's
+ * hourly HBAR/USD rate, which is only good to a few percent (native USDC read $1.034 on Dec 5); a real depeg is
+ * far outside that (USDC[hts] read $0.41, 59% off).
+ */
+export const PEG_BAND = 0.05;
 /** A pool shallower than this (both sides, USD) can't vouch for a price. */
 export const MIN_LIQUIDITY_USD = 10_000;
 
