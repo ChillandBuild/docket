@@ -34,5 +34,5 @@ None logged yet. Code arrived with A's S1 merge (Dec 4): Docket.sol, packages/ag
 | Guest accounts fund only ~6 page objections (8 HBAR each, ~3.1 per objection): top them up before judging (Dec 7) or the API answers 503; /api/health shows their balances | High | Open 2026-12-05 |
 | A: cap HCS objections at one chunk with .setMaxChunks(1) in hedera/objections.ts (each chunk pays the fee); B's API already refuses bodies over 900 bytes | Low | Open 2026-12-05 (for A) |
 
-| Run the planner live once (`plan:preview`, ~$0.03 on the gateway) and a case with it, then add the refs.md row and flip VIDEO_SCRIPT beats 3 and 7 | High | Open 2026-12-06 |
+| Run the planner live once (`plan:preview`) and a case with it, then flip VIDEO_SCRIPT beats 3 and 7 | High | Preview done 2026-12-06 (refs.md "Planner (B3) on the real model"); a case opened with it still to run (tx) |
 | Before recording the video, freeze attacker A too (case-0003 refused with A and B both unfrozen, so 'refused because B isn't frozen' needs A frozen) | High | Open 2026-12-06 (docs review) |
