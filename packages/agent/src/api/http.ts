@@ -1,5 +1,6 @@
 // Small HTTP helpers for the agent API (PRD §8.2), on node:http so the API adds no dependency.
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { isIP } from "node:net";
 
 export class HttpError extends Error {
   constructor(readonly status: number, message: string) {
@@ -30,7 +31,10 @@ export async function readJson(req: IncomingMessage, maxBytes = 4096): Promise<u
   let size = 0;
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > maxBytes) throw new HttpError(413, `body over ${maxBytes} bytes`);
+    if (size > maxBytes) {
+      req.resume(); // stop buffering; the server answers 413 and closes the connection
+      throw new HttpError(413, `body over ${maxBytes} bytes`);
+    }
     chunks.push(chunk as Buffer);
   }
   try {
@@ -41,15 +45,32 @@ export async function readJson(req: IncomingMessage, maxBytes = 4096): Promise<u
 }
 
 /**
- * The caller's IP. X-Forwarded-For is only believed behind a proxy we run (trustProxy), and then only its
- * first entry; otherwise anyone could pick a fresh "IP" per request and walk past the rate limit.
+ * One rate-limit key per client: IPv4-mapped IPv6 becomes plain IPv4, and IPv6 is cut to its /64 (one
+ * home or server usually owns a whole /64, so per-address limits are free to walk around). Not an IP → null.
+ */
+export function ipKey(raw: string): string | null {
+  const ip = raw.trim().replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, "");
+  const v = isIP(ip);
+  if (v === 4) return ip;
+  if (v !== 6) return null;
+  const [head = "", tail = ""] = ip.toLowerCase().split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...h, ...Array(8 - h.length - t.length).fill("0"), ...t] : h;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
+/**
+ * The caller's rate-limit key. Behind our own proxy (trustProxy), the proxy APPENDS the address it saw to
+ * X-Forwarded-For, so only the LAST entry is trustworthy; anything to its left is whatever the client sent.
  */
 export function clientIp(req: IncomingMessage, trustProxy: boolean): string {
   if (trustProxy) {
-    const fwd = String(req.headers["x-forwarded-for"] ?? "").split(",")[0]?.trim();
-    if (fwd) return fwd;
+    const fwd = String(req.headers["x-forwarded-for"] ?? "").split(",").at(-1) ?? "";
+    const key = ipKey(fwd);
+    if (key) return key;
   }
-  return req.socket.remoteAddress ?? "unknown";
+  return ipKey(req.socket.remoteAddress ?? "") ?? "unknown";
 }
 
 /** Sliding-window limiter: at most `max` hits per key in any `windowMs`. In memory, per process. */
@@ -60,6 +81,7 @@ export class RateLimiter {
   /** Records a hit and returns true if allowed; returns false (recording nothing) when over the limit. */
   take(key: string): boolean {
     const t = this.now();
+    this.prune(t);
     const recent = (this.hits.get(key) ?? []).filter((h) => t - h < this.windowMs);
     if (recent.length >= this.max) {
       this.hits.set(key, recent);
@@ -68,6 +90,22 @@ export class RateLimiter {
     recent.push(t);
     this.hits.set(key, recent);
     return true;
+  }
+
+  /** Gives back the most recent hit for `key` (an attempt that cost nothing, e.g. the case was full). */
+  refund(key: string): void {
+    const recent = this.hits.get(key);
+    recent?.pop();
+    if (recent && recent.length === 0) this.hits.delete(key);
+  }
+
+  /** Drops keys with no hit inside the window, so the map can't grow without bound. */
+  private prune(t: number): void {
+    for (const [k, hits] of this.hits) if (!hits.some((h) => t - h < this.windowMs)) this.hits.delete(k);
+  }
+
+  get size(): number {
+    return this.hits.size;
   }
 
   /** Seconds until `key` may try again (0 if it may now). */

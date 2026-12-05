@@ -27,9 +27,21 @@ const submitAsGuest: SubmitAsGuest = async (guest, ensName, text) => {
   return { ok: r.ok, seq: r.seq, txId: r.txId, status: r.status };
 };
 
+/** A guest pays ~3.1 HBAR per objection (2 fee + ~1.01 network); below this it is skipped. */
+const GUEST_MIN_TINYBAR = 320_000_000;
+const guestBalance = [1, 2, 3].map((n) => {
+  const id = d.accounts[`guest${n}`]?.id;
+  return cached(async () => (id ? (await mirror<{ balance?: { balance?: number } }>("testnet", `/accounts/${id}`)).balance?.balance ?? 0 : 0), 15_000);
+});
+const canPay = async (guest: number) => {
+  const bal = await guestBalance[guest - 1]!().catch(() => GUEST_MIN_TINYBAR); // mirror down: let the submit decide
+  if (bal < GUEST_MIN_TINYBAR) say(`guest${guest} holds ${bal / 1e8} HBAR: below ${GUEST_MIN_TINYBAR / 1e8}, skipped (top it up)`);
+  return bal >= GUEST_MIN_TINYBAR;
+};
+
 const server = createApi({
-  store: new CaseStore(<T,>(p: string) => mirror<T>("testnet", p), logTopic),
-  desk: new ObjectionDesk(submitAsGuest, GUESTS, parentName()),
+  store: new CaseStore(<T,>(p: string) => mirror<T>("testnet", p), logTopic, 5000, Date.now, say),
+  desk: new ObjectionDesk(submitAsGuest, GUESTS, parentName(), Date.now, canPay),
   health: cached(health, 15_000),
   liveVerdict: cached(async () => ({
     inputs: await liveVerdictInputs(),

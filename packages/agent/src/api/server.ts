@@ -70,14 +70,22 @@ export function createApi(deps: ApiDeps): Server {
     throw new HttpError(404, "not found");
   };
 
-  return createServer((req, res) => {
+  const server = createServer((req, res) => {
     handle(req, res).catch((e: unknown) => {
       const status = e instanceof HttpError ? e.status : 500;
       // 5xx detail stays in our log; the caller gets a fixed message (no stack, no upstream text).
       if (status >= 500) log(`error ${req.method} ${req.url}: ${e instanceof Error ? e.message : String(e)}`);
       const retry = status === 429 && e instanceof Error ? /in (\d+) s/.exec(e.message)?.[1] : undefined;
-      if (!res.headersSent) sendJson(res, status, { error: status >= 500 && status !== 502 ? "internal error" : (e as Error).message }, retry ? { "retry-after": retry } : {});
+      const headers: Record<string, string> = {};
+      if (retry) headers["retry-after"] = retry;
+      if (status === 413) headers.connection = "close"; // don't keep reading an oversized body
+      if (!res.headersSent) sendJson(res, status, { error: status >= 500 && status !== 502 && status !== 503 ? "internal error" : (e as Error).message }, headers);
       else res.end();
     });
   });
+  // Slow clients can't hold sockets open: headers within 10 s, the whole request within 15 s, at most 200 sockets.
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 15_000;
+  server.maxConnections = 200;
+  return server;
 }

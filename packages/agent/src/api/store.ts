@@ -54,7 +54,13 @@ export interface LoggedEntry extends LogEntry {
 }
 
 const CASE_RE = /^case-\d{4,8}$/;
-const hashscanTx = (id: string) => `https://hashscan.io/testnet/transaction/${id}`;
+/** HashScan link for an SDK-form transaction id ("0.0.n@seconds.nanos"); anything else gets no link. */
+const hashscanTx = (id: string) => (/^0\.0\.\d+@\d+\.\d+$/.test(id) ? `https://hashscan.io/testnet/transaction/${id}` : "");
+/** Only links to the two explorers we use are passed on; anything else (a log field is a string we didn't check) is dropped. */
+const safeLink = (v: unknown) => {
+  const s = typeof v === "string" ? v : "";
+  return /^https:\/\/(hashscan\.io\/testnet|sepolia\.etherscan\.io)\/[\w./@%:?=&-]*$/.test(s) ? s : undefined;
+};
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
@@ -131,7 +137,7 @@ export function buildCase(caseId: string, entries: LoggedEntry[], nowS: number, 
         if (seq !== undefined && typeof d.verdict === "string") view(seq).ruling = d as unknown as Ruling;
         break;
       case "PAYOUT":
-        if (seq !== undefined) view(seq).payout = { paid: d.paid === true, txId: str(d.txId), link: str(d.link), reason: str(d.reason) };
+        if (seq !== undefined) view(seq).payout = { paid: d.paid === true, txId: str(d.txId), link: safeLink(d.link), reason: str(d.reason) };
         break;
       case "CHANGE_BLOCKED":
         if (seq !== undefined) view(seq).changeBlocked = str(d.reason) ?? "blocked";
@@ -143,14 +149,14 @@ export function buildCase(caseId: string, entries: LoggedEntry[], nowS: number, 
         const booked = Array.isArray(d.scheduled) ? d.scheduled : Array.isArray(d.bookedOnChain) ? d.bookedOnChain : [];
         schedule = {
           ok: d.ok !== false,
-          link: str(d.link) ?? "",
+          link: safeLink(d.link) ?? "",
           booked: booked.map((b) => obj(b)).filter((b) => num(b.index) !== undefined).map((b) => ({ index: num(b.index)!, fireAt: num(b.fireAt) ?? 0 })),
         };
         break;
       }
       case "CHECKPOINT":
         if (num(d.index) !== undefined && (d.kind === "passed" || d.kind === "failed")) {
-          checkpoints.push({ index: num(d.index)!, kind: d.kind, codeName: str(d.codeName), amountIn: str(d.amountIn), amountOut: str(d.amountOut), link: str(d.link) ?? "" });
+          checkpoints.push({ index: num(d.index)!, kind: d.kind, codeName: str(d.codeName), amountIn: str(d.amountIn), amountOut: str(d.amountOut), link: safeLink(d.link) ?? "" });
         }
         break;
     }
@@ -178,9 +184,9 @@ export function buildCase(caseId: string, entries: LoggedEntry[], nowS: number, 
     schedule: sched,
     checkpoints,
     links: {
-      ensRegistration: Array.isArray(opened.txs) ? opened.txs.filter((t): t is string => typeof t === "string") : [],
+      ensRegistration: Array.isArray(opened.txs) ? opened.txs.map(safeLink).filter((t): t is string => t !== undefined) : [],
       logTopic: `https://hashscan.io/testnet/topic/${logTopic}`,
-      objectionTopic: str(opened.topic) ? `https://hashscan.io/testnet/topic/${str(opened.topic)}` : null,
+      objectionTopic: /^0\.0\.\d+$/.test(str(opened.topic) ?? "") ? `https://hashscan.io/testnet/topic/${str(opened.topic)}` : null,
     },
     logSeqs: run.map((e) => e.logSeq),
   };
@@ -190,25 +196,45 @@ export function summarize(c: CaseDetail): CaseSummary {
   return { id: c.id, mode: c.mode, ensName: c.ensName, status: c.status, expiresAt: c.expiresAt };
 }
 
-/** Reads the whole log topic through the mirror node (paged), cached for `ttlMs`. */
+/** Most mirror pages read per refresh (100 messages each). Past this, newer cases would be hidden: we say so. */
+export const MAX_LOG_PAGES = 50;
+/** On a failed refresh, the last good read keeps being served for this long. */
+export const STALE_OK_MS = 60_000;
+
+/** Reads the whole log topic through the mirror node (paged), cached for `ttlMs`, one refresh at a time. */
 export class CaseStore {
   private cache: { at: number; entries: LoggedEntry[] } | null = null;
+  private inFlight: Promise<LoggedEntry[]> | null = null;
   constructor(
     private readonly mirrorGet: MirrorGet,
     readonly logTopic: string,
     private readonly ttlMs = 5000,
     private readonly now: () => number = Date.now,
+    private readonly warn: (line: string) => void = () => {},
   ) {}
 
   async entries(): Promise<LoggedEntry[]> {
     if (this.cache && this.now() - this.cache.at < this.ttlMs) return this.cache.entries;
+    // Every request after the cache expires shares ONE mirror read instead of each starting its own paging run.
+    this.inFlight ??= this.refresh().finally(() => { this.inFlight = null; });
+    try {
+      return await this.inFlight;
+    } catch (e) {
+      if (this.cache && this.now() - this.cache.at < STALE_OK_MS) return this.cache.entries; // mirror hiccup: stale is fine
+      throw e;
+    }
+  }
+
+  private async refresh(): Promise<LoggedEntry[]> {
     const messages: MirrorMessage[] = [];
     let path: string | null = `/topics/${encodeURIComponent(this.logTopic)}/messages?order=asc&limit=100`;
-    for (let page = 0; path && page < 50; page++) {
+    let page = 0;
+    for (; path && page < MAX_LOG_PAGES; page++) {
       const r: { messages?: MirrorMessage[]; links?: { next?: string | null } } = await this.mirrorGet(path);
       messages.push(...(r.messages ?? []));
       path = r.links?.next ? r.links.next.replace(/^\/api\/v1/, "") : null;
     }
+    if (path) this.warn(`log topic ${this.logTopic} has more than ${MAX_LOG_PAGES * 100} messages; newer cases are not shown`);
     const entries = decodeLog(messages);
     this.cache = { at: this.now(), entries };
     return entries;
