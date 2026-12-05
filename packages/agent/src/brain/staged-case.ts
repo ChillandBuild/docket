@@ -45,15 +45,20 @@ export async function runStagedCase(caseId: string, windowMinutes: number, withB
     hedera.auditToken(usdx, "testnet"),
     d.saucerswapV1?.pairUsdxWhbar?.id ? hedera.poolState(d.saucerswapV1.pairUsdxWhbar.id).catch(() => null) : Promise.resolve(null),
   ]);
+  // The attacker's real freeze status, read from the chain: the planner is told facts, not the staged story.
+  const rel = (await mirror<{ tokens?: { token_id?: string; freeze_status?: string }[] }>("testnet", `/accounts/${attackerA}/tokens?token.id=${usdx}`)
+    .catch(() => ({ tokens: [] }))).tokens?.find((t) => t.token_id === usdx);
+  const aStatus = rel?.freeze_status === "FROZEN" ? "the issuer has frozen it"
+    : rel?.freeze_status === "UNFROZEN" ? "it is NOT frozen yet (the issuer has not acted)" : "its freeze status could not be read";
   const planner = pickPlannerModel();
   const planned = await planCase({
     caseId, mode: "crisis", token, pool,
     budgetCapTinybar: 100_000_000n, // STAGED demo budget: 1 HBAR
     ceilingUsd: 0.8,
-    knownAccounts: [{ id: attackerA, note: "STAGED attacker: minted unbacked USDX and sold it; the issuer froze it" }],
+    knownAccounts: [{ id: attackerA, note: `STAGED attacker: minted unbacked USDX and sold it; ${aStatus}` }],
     requiredFrozen: [attackerA],
     closesAt,
-    situation: `STAGED crisis: an attacker minted unbacked USDX and sold it into the pool; the issuer froze the attacker (${attackerA}). USDX trades at ${pool ? `$${pool.priceUsd.toFixed(3)}` : "an unknown price"}. Treasury policy: buy USDX back below $0.80 with at most 1 HBAR.`,
+    situation: `STAGED crisis: an attacker minted unbacked USDX and sold it into the pool; the attacker (${attackerA}): ${aStatus}. USDX trades at ${pool ? `$${pool.priceUsd.toFixed(3)}` : "an unknown price"}. Treasury policy: buy USDX back below $0.80 with at most 1 HBAR.`,
   }, planner?.model ?? null);
   const plan: Plan = { ...planned.plan, thesis: `STAGED crisis: ${planned.plan.thesis}`.slice(0, 280) };
   say(`plan by ${planned.source === "model" ? planner!.label : "the code baseline (no planner model)"}: ${plan.thesis}`);
