@@ -105,7 +105,7 @@ export async function runCase(deps: CaseDeps, opts: CaseOptions): Promise<CaseRe
   const opened = await deps.ens.openCase(caseId, opts.records, openedAt + opts.windowSeconds);
   const expiry = opened.expiry;
   say(`open ${opened.name}, expires ${new Date(expiry * 1000).toISOString()}`);
-  await log("CASE_OPENED", { name: opened.name, expiry, topic: opts.topicId, fromSeq: startSeq + 1, txs: opened.txs.map((t) => t.etherscan) });
+  await log("CASE_OPENED", { name: opened.name, expiry, topic: opts.topicId, fromSeq: startSeq + 1, txs: opened.txs.map((t) => t.etherscan), plan: opts.plan });
 
   // 2. The trial: read, admit, rule, pay.
   let plan = opts.plan;
@@ -213,7 +213,7 @@ export async function runCase(deps: CaseDeps, opts: CaseOptions): Promise<CaseRe
   await log("CASE_CLOSED", {
     name: opened.name, expiry, ensSaysExpired: ensClosed,
     upheld: count("upheld"), rejected: count("rejected"), refused: count("refused"), late: count("late"), paid: payouts.length,
-    mustBeFrozen: plan.conditions.mustBeFrozen,
+    mustBeFrozen: plan.conditions.mustBeFrozen, conditions: plan.conditions, checkpoints: plan.checkpoints,
   });
 
   // 4. Book the plan on-chain. The contract checks every condition again when each checkpoint fires.
