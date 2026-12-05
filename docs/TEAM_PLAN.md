@@ -147,7 +147,7 @@ Until S2, B codes against a mock of A's Hedera module with exactly these signatu
   - Objection form: "as guest" or "from an unlisted account".
   - Rulings with reasons, and links to HashScan, Sepolia Etherscan and the HCS log.
   - The replays and the live verdict.
-- [ ] **B8. Replays:** USR and USDC[hts] from recorded public inputs, each showing "price rule says X, Docket says Y".
+- [x] **B8. Replays:** USR and USDC[hts] from recorded public inputs, each showing "price rule says X, Docket says Y". Done Dec 6 (`src/api/replays.ts`, page `/replays`): Docket's side is the live verdict's code rule plus a supply check, not the model; every number sourced.
 - [ ] **B9. Write-ups:**
   - `docs/DECISIONS.md`: what the AI decides vs. what the contract checks. This is a Hedera requirement.
   - The ENS usage table: feature → file:line.
