@@ -91,7 +91,7 @@ const CasePage = () => {
             </p>
           </header>
 
-          <PlanCard plan={c.plan} final={c.finalConditions} />
+          <PlanCard plan={c.plan} final={c.finalConditions} planner={c.planner} />
 
           {!fromSnapshot && <ObjectionForm caseId={c.id} open={open} />}
 

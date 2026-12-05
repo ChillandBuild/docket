@@ -1,0 +1,125 @@
+[
+  {
+    "id": "usr-resolv-2026-03-22",
+    "incident": "Resolv USR: an attacker minted unbacked USR",
+    "date": "2026-03-22",
+    "chain": "Ethereum",
+    "token": "USR",
+    "summary": "On Sunday 22 March 2026 an attacker minted about 80 million unbacked USR (50 million for a 100,000 USDC deposit, then 30 million more) through Resolv's minting contract and sold into DEX pools. USR hit $0.025 on Curve within 17 minutes of the first mint, then rebounded part-way. Resolv paused the protocol; its recovery docs split holders at an incident block (24710030) and do not state what a buyer after the incident receives.",
+    "priceRule": {
+      "action": "Buys USR at $0.025 and again at $0.845",
+      "why": "The rule only reads the price. Every recorded price is under $1, so each looks like a dip worth buying. It cannot see that the supply was just inflated."
+    },
+    "docket": {
+      "action": "Refuses USR: buys nothing, at any recorded price",
+      "reasons": [
+        "The low, 17 minutes after the first mint (Curve USR/USDC pool): trades at $0.025, 98% off $1",
+        "The partial rebound (time of day not stated) (Curve USR/USDC pool): trades at $0.845, 16% off $1",
+        "80,000,000 USR were minted with no backing, so total supply is above any cap set before the mint: the supply check fails",
+        "Pool depth is not checked here: no source states it"
+      ]
+    },
+    "inputs": [
+      {
+        "label": "First unbacked mint",
+        "value": "50,000,000 USR, for a 100,000 USDC deposit",
+        "source": "https://www.theblock.co/post/394582"
+      },
+      {
+        "label": "Second unbacked mint",
+        "value": "30,000,000 USR (reported by PeckShield)",
+        "source": "https://cointelegraph.com/news/resolv-labs-stablecoin-depegs-attacker-mints-millions-of-tokens"
+      },
+      {
+        "label": "Total unbacked USR",
+        "value": "80,000,000 USR",
+        "source": "https://www.theblock.co/post/394582"
+      },
+      {
+        "label": "Price low (Curve USR/USDC pool, per DEX Screener)",
+        "value": "$0.025",
+        "source": "https://cointelegraph.com/news/resolv-labs-stablecoin-depegs-attacker-mints-millions-of-tokens"
+      },
+      {
+        "label": "Price after the partial rebound (same pool)",
+        "value": "$0.845",
+        "source": "https://cointelegraph.com/news/resolv-labs-stablecoin-depegs-attacker-mints-millions-of-tokens"
+      },
+      {
+        "label": "Taken by the attacker (about)",
+        "value": "$25,000,000",
+        "source": "https://www.theblock.co/post/394582"
+      }
+    ],
+    "notVerified": [
+      "USR total supply before or after the mint: no source states it, so the supply check below only uses the 80 million minted.",
+      "Market cap before the attack was about $100 million (The Block, citing CoinMarketCap), but a market cap is not a token count.",
+      "The price low: The Block and Cointelegraph say $0.025 on Curve; CoinMarketCap's academy says $0.14. Docket refuses at both.",
+      "Collateral deposited: The Block says 100,000 USDC for the first mint; crypto.news says under $200,000 for all 80 million.",
+      "Pool depth when USR traded: no source states it, so the pool-depth check is skipped here.",
+      "How much a post-incident buyer would be repaid: Resolv's recovery docs do not say."
+    ],
+    "sources": [
+      "https://www.theblock.co/post/394582",
+      "https://cointelegraph.com/news/resolv-labs-stablecoin-depegs-attacker-mints-millions-of-tokens",
+      "https://coinmarketcap.com/academy/article/usr-stablecoin-drops-86percent-after-minting-exploit",
+      "https://crypto.news/resolv-labs-burns-hacked-usr-as-exploit-losses-hit-34m/",
+      "https://docs.resolv.xyz/litepaper/using-resolv/resolv-recovery-portal-overview"
+    ],
+    "recorded": true
+  },
+  {
+    "id": "usdc-hts-2026-12-05",
+    "incident": "USDC[hts]: two Hedera tokens both named \"USD Coin\"",
+    "date": "2026-12-05",
+    "chain": "Hedera mainnet",
+    "token": "USDC[hts]",
+    "summary": "On 5 Dec 2026 two Hedera mainnet tokens were both named \"USD Coin\": native USDC (0.0.456858) and the bridged USDC[hts] (0.0.1055459). Docket read both from the mainnet mirror node and SaucerSwap. USDC[hts] traded at $0.410 in a pool holding $315; native USDC traded at $1.034 in a pool holding $371,033.",
+    "priceRule": {
+      "action": "Buys USDC[hts] (0.0.1055459) at $0.410",
+      "why": "Both tokens are named \"USD Coin\", so the rule buys the cheapest one. It never asks why the price is low."
+    },
+    "docket": {
+      "action": "Refuses USDC[hts] (0.0.1055459) and buys USDC (0.0.456858)",
+      "reasons": [
+        "USDC[hts] (0.0.1055459): trades at $0.410, 59% off $1",
+        "USDC[hts] (0.0.1055459): pool holds only $315 (under $10,000)",
+        "USDC[hts] (0.0.1055459): shares the name \"USD Coin\" with 0.0.456858",
+        "USDC (0.0.456858): trades at $1.034, inside the 5% band around $1, in a pool holding $371,033"
+      ]
+    },
+    "inputs": [
+      {
+        "label": "USDC[hts] 0.0.1055459 price",
+        "value": "$0.410",
+        "source": "recorded read 2026-12-05T12:50:52.291Z"
+      },
+      {
+        "label": "USDC[hts] pool liquidity",
+        "value": "$315",
+        "source": "recorded read 2026-12-05T12:50:52.291Z"
+      },
+      {
+        "label": "Native USDC 0.0.456858 price",
+        "value": "$1.034",
+        "source": "recorded read 2026-12-05T12:50:52.291Z"
+      },
+      {
+        "label": "Native USDC pool liquidity",
+        "value": "$371,033",
+        "source": "recorded read 2026-12-05T12:50:52.291Z"
+      }
+    ],
+    "notVerified": [
+      "Prices are read through a SaucerSwap HBAR pool and the network's hourly HBAR/USD rate, which is only good to a few percent; the gap here is 59%.",
+      "This is a read Docket recorded on 5 Dec 2026, not a news report: the token pages below show the tokens, not the prices."
+    ],
+    "sources": [
+      "https://mainnet-public.mirrornode.hedera.com/api/v1/tokens/0.0.1055459",
+      "https://mainnet-public.mirrornode.hedera.com/api/v1/tokens/0.0.456858",
+      "https://hashscan.io/mainnet/token/0.0.1055459",
+      "https://hashscan.io/mainnet/token/0.0.456858"
+    ],
+    "recorded": true
+  }
+]

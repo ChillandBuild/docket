@@ -15,6 +15,7 @@ const REAL: [string, string, string | null][] = [
   ["ENS names", "Case names on Sepolia ENSv2 expire on their own: that is the trial clock. Objector names list the Hedera account that may be paid. This page reads them live.", null],
   ["Rulings", "openai/gpt-5.2 reads a sealed evidence pack; plain code then refuses any change that loosens the plan.", null],
   ["Payouts", "2 + 3 HBAR from the treasury, only to the account that paid, only if its ENS name still lists it, at most 3 per case.", null],
+  ["The replays", "USR (Resolv, Mar 2026) and USDC[hts] re-run by the same plain code over recorded public inputs, each with its sources. Not live: public reports for USR, Docket's own saved mainnet read for USDC[hts].", null],
   ["The live verdict", "Two mainnet tokens named USD Coin, read live from the mirror node and SaucerSwap; ruled by plain code.", null],
 ];
 
@@ -27,7 +28,6 @@ const STAGED: [string, string, string | null][] = [
 
 const NOT_YET: string[] = [
   "Everyday mode (a normal trade whose checkpoint passes and swaps) is not on this page yet.",
-  "Replays of past incidents (USR, USDC[hts]) are not built yet.",
   "The fee collector is a single key today; the 2-of-2 key (so the agent can never spend fees) is in progress.",
 ];
 

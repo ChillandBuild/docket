@@ -7,8 +7,9 @@ import { ApiError, docketApi } from "~~/utils/docket/api";
 import { POLL_MS } from "~~/utils/docket/config";
 import snapshotCase0003 from "~~/utils/docket/fixtures/case-0003.json";
 import snapshotCases from "~~/utils/docket/fixtures/cases.json";
+import snapshotReplays from "~~/utils/docket/fixtures/replays.json";
 import snapshotVerdict from "~~/utils/docket/fixtures/verdict-live.json";
-import type { CaseDetail, CaseSummary, LiveVerdict } from "~~/utils/docket/types";
+import type { CaseDetail, CaseSummary, LiveVerdict, Replay } from "~~/utils/docket/types";
 
 export const SNAPSHOT_NOTE = "Recorded snapshot from Dec 5: the live agent can't be reached right now.";
 
@@ -60,4 +61,10 @@ export function useCase(id: string): Loaded<CaseDetail> {
 export function useLiveVerdict(): Loaded<LiveVerdict> {
   const q = useQuery({ queryKey: ["docket", "verdict"], queryFn: docketApi.liveVerdict, refetchInterval: 60_000, retry: retryPolicy });
   return withSnapshot(q, snapshotVerdict as LiveVerdict);
+}
+
+/** Recorded incidents never change, so one read is enough; the fixture shows if the agent can't be reached. */
+export function useReplays(): Loaded<Replay[]> {
+  const q = useQuery({ queryKey: ["docket", "replays"], queryFn: docketApi.replays, staleTime: 5 * 60_000, retry: retryPolicy });
+  return withSnapshot(q, snapshotReplays as Replay[]);
 }

@@ -72,21 +72,34 @@ export interface ObjectionView {
 }
 
 export interface CheckpointView {
+  revision: number; // which booking (0 first; a re-plan books 1, 2…)
   index: number;
   kind: "passed" | "failed";
   codeName?: string;
   amountIn?: string;
   amountOut?: string;
+  poolPriceUsd?: number; // refused: the pool's price at that moment
   link: string;
+}
+
+export interface Schedule {
+  revision: number;
+  link: string;
+  booked: { index: number; fireAt: number }[];
+  ok: boolean;
+  replacesRevision: number | null;
+  conditions: Conditions | null;
 }
 
 export interface CaseDetail extends CaseSummary {
   plan: Plan | null;
+  planner: { source: "model" | "baseline"; model: string | null; reasons: string[]; adjustments: string[] } | null;
+  schedules: Schedule[];
   finalConditions: Conditions | null;
   audits: unknown[];
   objections: ObjectionView[];
   payoutsLeft: number;
-  schedule: { link: string; booked: { index: number; fireAt: number }[]; ok: boolean } | null;
+  schedule: Schedule | null; // the latest booking
   checkpoints: CheckpointView[];
   links: { ensRegistration: string[]; logTopic: string; objectionTopic: string | null };
   objectionTopicId: string | null;
@@ -111,6 +124,27 @@ export interface LiveVerdict {
   summary: string;
   rule: "code";
   readAt: string;
+}
+
+/** GET /api/replays (agent src/api/replays.ts): a recorded incident, a price rule's action beside Docket's ruling. */
+export interface ReplayInput {
+  label: string;
+  value: string;
+  source: string; // an https URL from the replay's sources, or "recorded read <time>"
+}
+export interface Replay {
+  id: string;
+  incident: string;
+  date: string; // YYYY-MM-DD
+  chain: string;
+  token: string;
+  summary: string;
+  priceRule: { action: string; why: string };
+  docket: { action: string; reasons: string[] };
+  inputs: ReplayInput[];
+  notVerified: string[];
+  sources: string[];
+  recorded: true;
 }
 
 /** GET /api/health (A's hedera/health.ts): only the parts the page shows. */

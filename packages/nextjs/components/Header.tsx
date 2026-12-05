@@ -4,7 +4,7 @@ import React, { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bars3Icon, ScaleIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
+import { ArrowPathRoundedSquareIcon, Bars3Icon, ScaleIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
 import { useOutsideClick } from "~~/hooks/scaffold-hbar";
 
 type HeaderMenuLink = {
@@ -19,6 +19,11 @@ export const menuLinks: HeaderMenuLink[] = [
     label: "Cases",
     href: "/",
     icon: <ScaleIcon className="h-4 w-4" />,
+  },
+  {
+    label: "Replays",
+    href: "/replays",
+    icon: <ArrowPathRoundedSquareIcon className="h-4 w-4" />,
   },
   {
     label: "Proof",

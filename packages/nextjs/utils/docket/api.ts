@@ -1,6 +1,6 @@
 // The agent API client. Every response is untrusted data: it is shown as text, and links pass safeHref().
 import { API_URL } from "./config";
-import type { CaseDetail, CaseSummary, Health, LiveVerdict, ObjectAs, ObjectionPosted } from "./types";
+import type { CaseDetail, CaseSummary, Health, LiveVerdict, ObjectAs, ObjectionPosted, Replay } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -44,6 +44,7 @@ export const docketApi = {
     return call<CaseDetail>(`/api/cases/${id}`);
   },
   liveVerdict: () => call<LiveVerdict>("/api/verdict/live"),
+  replays: () => call<Replay[]>("/api/replays"),
   health: () => call<Health>("/api/health"),
   object: (id: string, text: string, as: ObjectAs) =>
     call<ObjectionPosted>(
@@ -57,6 +58,31 @@ export const docketApi = {
 export function safeHref(url: string | undefined | null): string | null {
   if (!url) return null;
   return /^https:\/\/(hashscan\.io\/(testnet|mainnet)|sepolia\.etherscan\.io)\/[\w./@%:?=&-]*$/.test(url) ? url : null;
+}
+
+/**
+ * Replay sources are public news and docs pages we read, not explorers. Only https links to these exact hosts become
+ * links; anything else is shown as plain text.
+ */
+const SOURCE_HOSTS = [
+  "www.theblock.co",
+  "cointelegraph.com",
+  "coinmarketcap.com",
+  "crypto.news",
+  "docs.resolv.xyz",
+  "mainnet-public.mirrornode.hedera.com",
+  "hashscan.io",
+];
+export function safeSourceHref(url: string | undefined | null): string | null {
+  if (!url) return null;
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const ok = u.protocol === "https:" && u.port === "" && !u.username && !u.password && SOURCE_HOSTS.includes(u.hostname);
+  return ok && !/[\s<>"'`]/.test(url) ? u.href : null;
 }
 
 export const hashscanTx = (txId: string) => (/^0\.0\.\d+@\d+\.\d+$/.test(txId) ? `https://hashscan.io/testnet/transaction/${txId}` : null);
