@@ -18,6 +18,7 @@ export const menuLinks: HeaderMenuLink[] = [
   { label: "Cases", href: "/#cases" },
   { label: "Replays", href: "/replays" },
   { label: "Proof", href: "/proof" },
+  { label: "Docs", href: "/docs" },
 ];
 
 export const HeaderMenuLinks = () => {
