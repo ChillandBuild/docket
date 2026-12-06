@@ -21,10 +21,11 @@ Judged on: how smart and useful the agent is, not how much it makes.
 | H3 | Demo video of five minutes or less showing the agent making a decision and acting on it. | 3:30 video, TEAM_PLAN §7 | whole video | Script ready: [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md). Not recorded yet | ◐ |
 
 **Extra points they list:**
-- [x] Reacts to live data such as oracle prices, news or onchain events → proof: refs.md "A9 live verdict inputs" (mainnet, read-only), freeze status read live into the planner ([staged-case.ts:49-61](../packages/agent/src/brain/staged-case.ts#L49-L61)) · mirror-node keys/freezes/mints, pool reserves, live mainnet verdict (0:00–0:20)
+- [x] Reacts to live data such as oracle prices, news or onchain events → proof: refs.md "A9 live verdict inputs" (mainnet, read-only), freeze status read live into the planner ([staged-case.ts:49-61](../packages/agent/src/brain/staged-case.ts#L49-L61)) · mirror-node keys/freezes/mints, pool reserves, live mainnet verdict (0:00–0:20) · **token check of any mainnet stablecoin**, live: `GET /api/check/:tokenId` ([check.ts:32](../packages/agent/src/api/check.ts#L32), tests [check.test.ts](../packages/agent/test/check.test.ts)); read on 2026-12-06: USDC 0.0.456858 buy at $0.995, USDC[hts] 0.0.1055459 refuse at $0.451 in a $346 pool
 - [x] Guardrails like spending limits or human approval for large moves → proof: tighten-only guard ([guard.ts:86](../packages/agent/src/brain/guard.ts#L86)), 3-payout cap, checkpoints refusing NOT_FROZEN (README proof rows 3-4) · trial window, tighten-only guard, checkpoints, min output, size cap
 - [x] Useful decision audit trail on HCS → proof: [log topic 0.0.11726225](https://hashscan.io/testnet/topic/0.0.11726225), rebuilt into each case by the API (README proof row 10) · log topic: every case, objection, ruling, payout, schedule ID
 - [x] Multiple agents coordinating or competing → proof: case-0004's three bot objections, one upheld and paid (refs.md "Planner-made case") · objector bots vs. our agent (labelled)
+- [x] (not on their list) Usable by other agents → MCP server `packages/mcp`, 8 tools incl. `docket_check_token`, no keys held ([docs/MCP.md](MCP.md), 18 tests)
 - [ ] Pays for its own data via x402 → stretch 6 (PRD §11): **not built**
 - [ ] On-chain agent identity using ERC-8004 or HCS-14 → stretch 5 (PRD §11): **not built**
 
@@ -45,7 +46,7 @@ Link: https://ethglobal.com/events/agenticmarkets/prizes/ens
 **Ideas the track description lists (none required), and where Docket stands:**
 - [x] Manage the agent fleet as a subtree of your namespace (spawn under it, prune the weak) → our case, bot and guest names are a subtree of `docket.eth`
 - [ ] Enhanced Access Control: delegate rights to edit specific records → stretch 4 (verdict records through a role limited to one key)
-- [ ] Publish what an agent does and how to reach it over MCP or A2A (ENSIP-26 agent text records) → stretch 3
+- [ ] Publish what an agent does and how to reach it over MCP or A2A (ENSIP-26 agent text records) → stretch 3, **half built**: the MCP server exists ([docs/MCP.md](MCP.md)) and its `docket_discover` tool reads the ENSIP-26 keys through the Universal Resolver ([tools.ts:88-91](../packages/mcp/src/tools.ts#L88-L91)), but the records are **not set** on `docket.eth` yet (a Sepolia tx), and there is no hosted MCP endpoint
 - [ ] Link the name to an onchain agent registry entry (ENSIP-25) → not planned
 - [ ] List the accounts an agent operates, with each account's signed consent (ENSIP-28) → **read before the Check 5 decision**: it may be the standard way to list an objector's Hedera account, instead of our own `hedera.account` text record
 - [ ] Declare which assets and chains it prefers to be paid in (ENSIP-31) → stretch 4
