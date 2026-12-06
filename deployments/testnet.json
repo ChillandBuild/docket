@@ -11,7 +11,7 @@
     "agent": "0x454fde561e0f08d07e318fa1820f797443096699",
     "fireGas": 600000,
     "fundedHbar": 30,
-    "status": "agent = the agent account; verify on Sourcify before S2",
+    "status": "agent = the agent account; Sourcify exact_match since Dec 4 (matchId 60883345, rechecked Dec 6)",
     "previous": "0.0.11726227"
   },
   "usdx": {
