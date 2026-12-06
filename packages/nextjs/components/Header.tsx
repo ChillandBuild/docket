@@ -71,7 +71,7 @@ export const Header = () => {
             </ul>
           </details>
           <Link href="/" className="flex items-center gap-2.5">
-            <Image alt="" width={24} height={24} className="h-6 w-6 dark:invert" src="/favicon.png" />
+            <Image alt="" width={24} height={24} className="h-6 w-6" src="/favicon.png" />
             <span className="text-[15px] font-medium tracking-tight">Docket</span>
           </Link>
           <ul className="ml-6 hidden items-center gap-1 lg:flex">
