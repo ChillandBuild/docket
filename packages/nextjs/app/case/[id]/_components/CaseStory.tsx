@@ -14,6 +14,7 @@ const DOT: { [k in StoryTone]: string } = {
 };
 const LINE: { [k in StoryTone]: string } = { neutral: "bg-base-300", good: "bg-success", bad: "bg-error", warn: "bg-warning" };
 const STEP_MS = 350;
+const MARK: { [k in StoryTone]: string } = { neutral: "·", good: "✓", bad: "✕", warn: "!" };
 
 /** The case as an animated story: each step in order, each linked to the transaction that proves it. */
 export const CaseStory = ({ c }: { c: CaseDetail }) => {
@@ -22,10 +23,10 @@ export const CaseStory = ({ c }: { c: CaseDetail }) => {
   if (steps.length < 2) return null;
 
   return (
-    <section className="card bg-base-100 border border-base-300" aria-labelledby="story">
-      <div className="card-body gap-3">
+    <section className="panel" aria-labelledby="story">
+      <div className="flex flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="story" className="card-title text-base">
+          <h2 id="story" className="m-0 text-xl">
             The case, step by step
           </h2>
           <button
@@ -46,14 +47,14 @@ export const CaseStory = ({ c }: { c: CaseDetail }) => {
               {i > 0 && <hr className={LINE[s.tone]} />}
               <div className="timeline-middle">
                 <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-sm ${DOT[s.tone]}`}
+                  className={`mono flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-medium ${DOT[s.tone]}`}
                   aria-hidden
                 >
-                  {s.icon}
+                  {MARK[s.tone]}
                 </span>
               </div>
               <div className="timeline-end mb-3 ml-2">
-                <div className="font-medium text-sm">{s.title}</div>
+                <div className="text-sm font-medium">{s.title}</div>
                 <div className="text-sm text-base-content/70 break-words">
                   {s.detail}
                   {s.href && (

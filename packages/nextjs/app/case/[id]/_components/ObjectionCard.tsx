@@ -44,7 +44,7 @@ export const ObjectionCard = ({ o }: { o: ObjectionView }) => {
   const change = r ? describeChange(r.change) : null;
 
   return (
-    <li className="rounded-box border border-base-300 bg-base-100 p-4 flex flex-col gap-2">
+    <li className="panel flex flex-col gap-2 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
           <span className="font-semibold break-all">{o.ensName || "(no name given)"}</span>

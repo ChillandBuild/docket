@@ -73,9 +73,9 @@ export const CheckpointsCard = ({ c }: { c: CaseDetail }) => {
   if (schedules.length === 0) return null;
   const latest = schedules[schedules.length - 1]!.revision;
   return (
-    <section className="card bg-base-100 border border-base-300" aria-labelledby="checkpoints">
-      <div className="card-body gap-4">
-        <h2 id="checkpoints" className="card-title text-base">
+    <section className="panel" aria-labelledby="checkpoints">
+      <div className="flex flex-col gap-4 p-5">
+        <h2 id="checkpoints" className="m-0 text-xl">
           Checkpoints: the contract re-checks on-chain
         </h2>
         {schedules.map(s => (

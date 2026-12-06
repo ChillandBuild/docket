@@ -45,9 +45,9 @@ export const ObjectionForm = ({ caseId, open }: { caseId: string; open: boolean 
   const okLink = send.data ? hashscanTx(send.data.txId) : null;
 
   return (
-    <section className="card bg-base-100 border border-primary/40" aria-labelledby="object">
-      <div className="card-body gap-3">
-        <h2 id="object" className="card-title text-base">
+    <section className="panel border-primary/40" aria-labelledby="object">
+      <div className="flex flex-col gap-3 p-5">
+        <h2 id="object" className="m-0 text-xl">
           File an objection yourself
         </h2>
         <p className="text-sm text-base-content/70">

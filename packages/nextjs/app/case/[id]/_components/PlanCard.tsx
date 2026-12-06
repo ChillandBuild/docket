@@ -31,9 +31,9 @@ export const PlanCard = ({ plan, final, planner }: { plan: Plan | null; final: C
   const added = after ? after.filter(a => !before.includes(a)) : [];
 
   return (
-    <section className="card bg-base-100 border border-base-300" aria-labelledby="plan">
-      <div className="card-body gap-3">
-        <h2 id="plan" className="card-title text-base">
+    <section className="panel" aria-labelledby="plan">
+      <div className="flex flex-col gap-3 p-5">
+        <h2 id="plan" className="m-0 text-xl">
           The plan on trial
         </h2>
         {plan && <p className="text-sm">{plan.thesis}</p>}
