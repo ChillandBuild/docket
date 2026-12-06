@@ -34,7 +34,7 @@ export const HeaderMenuLinks = () => {
               href={href}
               className={`${
                 isActive ? "text-base-content" : "text-base-content/60 hover:text-base-content"
-              } px-3 py-1.5 text-sm transition-colors rounded-md`}
+              } px-3 py-2.5 text-sm transition-colors rounded-md`}
             >
               {label}
             </Link>
@@ -80,10 +80,13 @@ export const Header = () => {
             <HeaderMenuLinks />
           </ul>
         </div>
-        <span className="mono hidden items-center gap-2 rounded-md border border-base-300 px-2.5 py-1 text-[11px] text-base-content/60 sm:flex">
+        <Link
+          href="/proof"
+          className="mono flex items-center gap-2 rounded-md border border-base-300 px-2.5 py-1 text-[11px] text-base-content/60 hover:text-base-content"
+        >
           <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />
-          testnet + Sepolia · STAGED demo
-        </span>
+          <span className="hidden sm:inline">testnet + Sepolia · </span>STAGED demo
+        </Link>
       </div>
     </header>
   );

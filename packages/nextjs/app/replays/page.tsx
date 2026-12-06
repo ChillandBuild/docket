@@ -106,10 +106,11 @@ const Replays: NextPage = () => {
   const { data: replays, isLoading, error, fromSnapshot } = useReplays();
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-8 flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">Replays: a price rule against Docket</h1>
-        <p className="text-base-content/70">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-12">
+      <header className="flex flex-col gap-3 border-b border-base-300 pb-8">
+        <div className="eyebrow">Replays · recorded public inputs · not live</div>
+        <h1 className="m-0 text-4xl sm:text-5xl">A price rule against Docket</h1>
+        <p className="m-0 max-w-3xl text-lg text-base-content/70">
           Two real incidents, re-run over recorded public inputs. The price rule buys anything that looks cheap. Docket
           runs the same plain code as the live verdict (a coin must be within 5% of $1 in a pool over $10,000), plus a
           supply check where tokens were minted from nothing. Nothing here is live and no model is involved.

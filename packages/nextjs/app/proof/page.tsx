@@ -31,21 +31,21 @@ const NOT_YET: string[] = [
   "The fee collector is a single key today; the 2-of-2 key (so the agent can never spend fees) is in progress.",
 ];
 
-const LEVEL: Record<string, string> = { ok: "badge-success", warn: "badge-warning", fail: "badge-error" };
+const LEVEL: { [level: string]: string } = { ok: "badge-success", warn: "badge-warning", fail: "badge-error" };
 
 const Table = ({ rows }: { rows: [string, string, string | null][] }) => (
-  <ul className="flex flex-col gap-2">
+  <ul className="panel m-0 flex list-none flex-col divide-y divide-base-300 p-0">
     {rows.map(([what, why, href]) => (
-      <li key={what} className="rounded-box border border-base-300 bg-base-100 p-3">
+      <li key={what} className="p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="font-semibold">{what}</span>
           {href && (
-            <a href={href} target="_blank" rel="noopener noreferrer" className="link text-sm">
-              HashScan
+            <a href={href} target="_blank" rel="noopener noreferrer" className="draw mono py-2 text-xs">
+              HashScan ↗
             </a>
           )}
         </div>
-        <p className="text-sm text-base-content/70">{why}</p>
+        <p className="m-0 mt-1 text-sm text-base-content/70">{why}</p>
       </li>
     ))}
   </ul>
@@ -55,31 +55,34 @@ const Proof: NextPage = () => {
   const health = useQuery({ queryKey: ["docket", "health"], queryFn: docketApi.health, refetchInterval: 30_000, retry: 1 });
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-8 flex flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">What&apos;s real, what&apos;s staged</h1>
-        <p className="text-base-content/70">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-12">
+      <header className="flex flex-col gap-3 border-b border-base-300 pb-8">
+        <div className="eyebrow">Proof · Hedera testnet · Sepolia ENS</div>
+        <h1 className="m-0 text-4xl sm:text-5xl">What&apos;s real, what&apos;s staged</h1>
+        <p className="m-0 max-w-2xl text-lg text-base-content/70">
           Docket is a hackathon demo on Hedera testnet and Sepolia. The machinery is real; the crisis is staged with
           actors we control, and everything staged says so.
         </p>
       </header>
 
+      <div className="grid items-start gap-8 lg:grid-cols-2">
       <section aria-labelledby="real" className="flex flex-col gap-3">
-        <h2 id="real" className="text-lg font-semibold">
+        <h2 id="real" className="m-0 text-xl">
           Real
         </h2>
         <Table rows={REAL} />
       </section>
 
       <section aria-labelledby="staged" className="flex flex-col gap-3">
-        <h2 id="staged" className="text-lg font-semibold">
+        <h2 id="staged" className="m-0 text-xl">
           STAGED (ours, labelled)
         </h2>
         <Table rows={STAGED} />
       </section>
+      </div>
 
       <section aria-labelledby="notyet" className="flex flex-col gap-3">
-        <h2 id="notyet" className="text-lg font-semibold">
+        <h2 id="notyet" className="m-0 text-xl">
           Not built yet
         </h2>
         <ul className="list-disc pl-5 text-sm text-base-content/80">
@@ -91,7 +94,7 @@ const Proof: NextPage = () => {
 
       <section aria-labelledby="health" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="health" className="text-lg font-semibold">
+          <h2 id="health" className="m-0 text-xl">
             Agent health, live
           </h2>
           {health.data && <span className={`badge ${LEVEL[health.data.status] ?? "badge-ghost"}`}>{health.data.status}</span>}
