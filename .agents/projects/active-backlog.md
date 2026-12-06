@@ -31,7 +31,7 @@ None logged yet. Code arrived with A's S1 merge (Dec 4): Docket.sol, packages/ag
 | B4 review follow-up: resolveHederaAccount on an attacker-chosen ENS name may follow a CCIP-read gateway URL (SSRF-ish, 10 s timeout). Check whether ENSv2 resolution needs CCIP before setting ccipRead: false | Low | Open 2026-12-05 |
 | B4 review follow-up: no timeouts on mirror fetch and the judge call inside runCase's loops; a stall delays the watch deadline | Low | Open 2026-12-05 |
 | B7 page: render every API string (objection text, ensName, ruling reason) as text, never HTML or an href; links come pre-filtered to hashscan.io/testnet and sepolia.etherscan.io (store.ts safeLink) | High | Open 2026-12-05 (B6 security review) |
-| Guest accounts fund only ~6 page objections (8 HBAR each, ~3.1 per objection): top them up before judging (Dec 7) or the API answers 503; /api/health shows their balances | High | Open 2026-12-05 |
+| Guest accounts fund only ~6 page objections (8 HBAR each, ~3.1 per objection): top them up before judging (Dec 7) or the API answers 503; /api/health shows their balances | High | Done 2026-12-06: +12 HBAR each from the operator (tx:topup), now 20 each = ~18 objections; operator 73 HBAR |
 | A: cap HCS objections at one chunk with .setMaxChunks(1) in hedera/objections.ts (each chunk pays the fee); B's API already refuses bodies over 900 bytes | Low | Open 2026-12-05 (for A) |
 
 | Run the planner live once (`plan:preview`) and a case with it, then flip VIDEO_SCRIPT beats 3 and 7 | High | Done 2026-12-06: preview + case-0004 (refs.md); VIDEO_SCRIPT beat 3 can say READY |
