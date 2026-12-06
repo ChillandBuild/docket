@@ -18,6 +18,7 @@ export const menuLinks: HeaderMenuLink[] = [
   { label: "Cases", href: "/#cases" },
   { label: "Replays", href: "/replays" },
   { label: "Proof", href: "/proof" },
+  { label: "Docs", href: "/docs" },
 ];
 
 export const HeaderMenuLinks = () => {
@@ -70,10 +71,7 @@ export const Header = () => {
             </ul>
           </details>
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="relative h-6 w-6">
-              <Image alt="" className="dark:hidden" fill src="/Hedera-Icon-Dark.svg" />
-              <Image alt="" className="hidden dark:block" fill src="/Hedera-Icon-White.svg" />
-            </span>
+            <Image alt="" width={24} height={24} className="h-6 w-6 dark:invert" src="/favicon.png" />
             <span className="text-[15px] font-medium tracking-tight">Docket</span>
           </Link>
           <ul className="ml-6 hidden items-center gap-1 lg:flex">
