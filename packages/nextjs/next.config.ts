@@ -1,8 +1,14 @@
+import { existsSync } from "fs";
 import type { NextConfig } from "next";
 import path from "path";
 
+// The npm-workspaces root when it is there (local builds); a Vercel CLI deploy of this folder alone has no parent
+// repo, and pointing tracing at "/" doubles Vercel's output path (ENOENT .../vercel/path0/vercel/path0/.next).
+const monorepoRoot = path.join(__dirname, "../..");
+const hasMonorepo = existsSync(path.join(monorepoRoot, "package.json"));
+
 const nextConfig: NextConfig = {
-  outputFileTracingRoot: path.join(__dirname, "../.."),
+  ...(hasMonorepo ? { outputFileTracingRoot: monorepoRoot } : {}),
   reactStrictMode: true,
   devIndicators: false,
   typescript: {
