@@ -1,6 +1,6 @@
 // The agent API client. Every response is untrusted data: it is shown as text, and links pass safeHref().
 import { API_URL } from "./config";
-import type { CaseDetail, CaseSummary, Health, LiveVerdict, ObjectAs, ObjectionPosted, Replay } from "./types";
+import type { CaseDetail, CaseSummary, Health, LiveVerdict, ObjectAs, ObjectionPosted, Replay, TokenCheck } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -36,6 +36,7 @@ async function call<T>(path: string, init?: RequestInit, timeoutMs = 6_000): Pro
 }
 
 const CASE_ID = /^case-\d{4,8}$/;
+export const TOKEN_ID = /^0\.0\.\d{1,10}$/;
 
 export const docketApi = {
   cases: () => call<CaseSummary[]>("/api/cases"),
@@ -45,6 +46,10 @@ export const docketApi = {
   },
   liveVerdict: () => call<LiveVerdict>("/api/verdict/live"),
   replays: () => call<Replay[]>("/api/replays"),
+  check: (tokenId: string) => {
+    if (!TOKEN_ID.test(tokenId)) return Promise.reject(new ApiError(400, "A Hedera token id looks like 0.0.456858."));
+    return call<TokenCheck>(`/api/check/${tokenId}`, undefined, 15_000);
+  },
   health: () => call<Health>("/api/health"),
   object: (id: string, text: string, as: ObjectAs) =>
     call<ObjectionPosted>(

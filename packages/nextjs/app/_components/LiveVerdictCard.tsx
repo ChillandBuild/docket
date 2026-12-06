@@ -7,21 +7,28 @@ import { fmtMoney, fmtUsd } from "~~/utils/docket/format";
 /** Demo 0:00–0:20: two mainnet tokens both called "USD Coin"; a price rule buys the wrong one. Live reads. */
 export const LiveVerdictCard = () => {
   const { data: v, isLoading, error, fromSnapshot, stale } = useLiveVerdict();
+  const live = !fromSnapshot && !stale;
 
   return (
-    <section className="card bg-base-100 border border-base-300 shadow-sm" aria-labelledby="live-verdict">
-      <div className="card-body gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="live-verdict" className="card-title text-lg">
-            Live verdict: two tokens called &ldquo;USD Coin&rdquo;
-          </h2>
-          <span className={`badge badge-sm ${fromSnapshot || stale ? "badge-warning" : "badge-success"}`}>
-            {fromSnapshot ? "recorded Dec 5" : stale ? "last read; updates paused" : "Hedera mainnet, live"}
-          </span>
-        </div>
+    <section className="app-frame" aria-labelledby="live-verdict">
+      <div className="app-frame__bar">
+        <span className="app-frame__dot" />
+        <span className="app-frame__dot" />
+        <span className="app-frame__dot" />
+        <span className="ml-2">docket · live verdict</span>
+        <span className="ml-auto flex items-center gap-1.5">
+          {live ? <span className="live-dot" aria-hidden /> : <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />}
+          {fromSnapshot ? "recorded Dec 5" : stale ? "last read, updates paused" : "Hedera mainnet, live"}
+        </span>
+      </div>
 
-        {isLoading && <div className="skeleton h-28 w-full" aria-label="loading live verdict" />}
-        {!isLoading && !v && <p className="text-sm text-error">{error?.message ?? "No verdict yet."}</p>}
+      <div className="flex flex-col gap-4 p-5">
+        <h2 id="live-verdict" className="m-0 text-base font-medium">
+          Two tokens called &ldquo;USD Coin&rdquo;. Which one is safe?
+        </h2>
+
+        {isLoading && <div className="skeleton h-40 w-full" aria-label="loading live verdict" />}
+        {!isLoading && !v && <p className="m-0 text-sm text-error">{error?.message ?? "No verdict yet."}</p>}
 
         {v && (
           <>
@@ -34,27 +41,34 @@ export const LiveVerdictCard = () => {
                 return (
                   <div
                     key={t.tokenId}
-                    className={`rounded-box border p-4 ${buy ? "border-success bg-success/5" : "border-error/40 bg-error/5"}`}
+                    className={`rounded-lg border p-4 ${buy ? "border-success/50 bg-success/5" : "border-error/40 bg-error/5"}`}
                   >
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-semibold">{t.symbol}</span>
+                      <span className="font-medium">{t.symbol}</span>
                       {href ? (
-                        <a href={href} target="_blank" rel="noopener noreferrer" className="link text-xs font-mono">
+                        <a href={href} target="_blank" rel="noopener noreferrer" className="mono draw text-xs">
                           {t.tokenId}
                         </a>
                       ) : (
-                        <span className="text-xs font-mono">{t.tokenId}</span>
+                        <span className="mono text-xs">{t.tokenId}</span>
                       )}
                     </div>
-                    <div className="text-3xl font-bold tabular-nums mt-1">{fmtUsd(t.priceUsd)}</div>
-                    <div className="text-xs text-base-content/60">pool liquidity {fmtMoney(t.liquidityUsd)}</div>
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      {cheap && <span className="badge badge-sm badge-outline">price rule buys this</span>}
-                      {buy && <span className="badge badge-sm badge-success">Docket buys this</span>}
-                      {!buy && <span className="badge badge-sm badge-error">Docket refuses</span>}
+                    <div className="tabular mt-2 text-3xl font-medium tracking-tight">{fmtUsd(t.priceUsd)}</div>
+                    <div className="mono text-xs text-base-content/55">pool {fmtMoney(t.liquidityUsd)}</div>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {cheap && (
+                        <span className="mono rounded border border-base-content/20 px-1.5 py-0.5 text-[11px]">
+                          a price rule buys this
+                        </span>
+                      )}
+                      <span
+                        className={`mono rounded px-1.5 py-0.5 text-[11px] font-medium ${buy ? "bg-success text-success-content" : "bg-error text-error-content"}`}
+                      >
+                        {buy ? "Docket buys" : "Docket refuses"}
+                      </span>
                     </div>
                     {refused && (
-                      <ul className="mt-2 text-xs list-disc pl-4 text-base-content/80">
+                      <ul className="m-0 mt-3 list-disc pl-4 text-xs text-base-content/75">
                         {refused.reasons.map(r => (
                           <li key={r}>{r}</li>
                         ))}
@@ -64,10 +78,9 @@ export const LiveVerdictCard = () => {
                 );
               })}
             </div>
-            <p className="text-sm">{v.summary}</p>
-            <p className="text-xs text-base-content/50">
-              Ruled by plain code (no model, so nothing can steer it): buy only a coin within 5% of $1 in a pool over
-              $10,000. Read {new Date(v.readAt).toLocaleTimeString()}.
+            <p className="m-0 text-xs text-base-content/50">
+              Plain code, no model: buy only within 5% of $1 in a pool over $10,000. Read{" "}
+              {new Date(v.readAt).toLocaleTimeString()}.
             </p>
           </>
         )}

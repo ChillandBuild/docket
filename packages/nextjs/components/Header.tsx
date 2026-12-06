@@ -4,32 +4,20 @@ import React, { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowPathRoundedSquareIcon, Bars3Icon, ScaleIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
+import { Bars3Icon } from "@heroicons/react/24/outline";
 import { useOutsideClick } from "~~/hooks/scaffold-hbar";
 
 type HeaderMenuLink = {
   label: string;
   href: string;
-  icon?: React.ReactNode;
 };
 
 // The scaffold's Debug and Block Explorer pages still exist at /debug and /blockexplorer, just not in the nav.
 export const menuLinks: HeaderMenuLink[] = [
-  {
-    label: "Cases",
-    href: "/",
-    icon: <ScaleIcon className="h-4 w-4" />,
-  },
-  {
-    label: "Replays",
-    href: "/replays",
-    icon: <ArrowPathRoundedSquareIcon className="h-4 w-4" />,
-  },
-  {
-    label: "Proof",
-    href: "/proof",
-    icon: <ShieldCheckIcon className="h-4 w-4" />,
-  },
+  { label: "Check a token", href: "/#check" },
+  { label: "Cases", href: "/#cases" },
+  { label: "Replays", href: "/replays" },
+  { label: "Proof", href: "/proof" },
 ];
 
 export const HeaderMenuLinks = () => {
@@ -37,19 +25,18 @@ export const HeaderMenuLinks = () => {
 
   return (
     <>
-      {menuLinks.map(({ label, href, icon }) => {
-        const isActive = href === "/" ? pathname === "/" || pathname.startsWith("/case") : pathname.startsWith(href);
+      {menuLinks.map(({ label, href }) => {
+        const isActive =
+          href === "/#cases" ? pathname.startsWith("/case") : !href.startsWith("/#") && pathname.startsWith(href);
         return (
           <li key={href}>
             <Link
               href={href}
-              passHref
               className={`${
-                isActive ? "bg-primary/10 text-primary font-semibold" : "hover:bg-primary/5"
-              } py-1.5 px-3 text-sm rounded-full gap-2 grid grid-flow-col transition-colors`}
+                isActive ? "text-base-content" : "text-base-content/60 hover:text-base-content"
+              } px-3 py-1.5 text-sm transition-colors rounded-md`}
             >
-              {icon}
-              <span>{label}</span>
+              {label}
             </Link>
           </li>
         );
@@ -68,40 +55,36 @@ export const Header = () => {
   });
 
   return (
-    <div className="sticky lg:static top-0 navbar bg-base-100 min-h-0 shrink-0 justify-between z-20 shadow-sm border-b border-base-300 px-0 sm:px-2">
-      <div className="navbar-start w-auto lg:w-1/2">
-        <details className="dropdown" ref={burgerMenuRef}>
-          <summary className="ml-1 btn btn-ghost lg:hidden hover:bg-transparent">
-            <Bars3Icon className="h-1/2" />
-          </summary>
-          <ul
-            className="menu menu-compact dropdown-content mt-3 p-2 shadow-sm bg-base-100 rounded-box w-52"
-            onClick={() => {
-              burgerMenuRef?.current?.removeAttribute("open");
-            }}
-          >
+    <header className="sticky top-0 z-20 border-b border-base-300 bg-base-200/80 backdrop-blur-md">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-5">
+        <div className="flex items-center gap-2">
+          <details className="dropdown lg:hidden" ref={burgerMenuRef}>
+            <summary className="btn btn-ghost btn-sm px-2" aria-label="menu">
+              <Bars3Icon className="h-5 w-5" />
+            </summary>
+            <ul
+              className="menu dropdown-content mt-3 w-52 rounded-box border border-base-300 bg-base-100 p-2 shadow-sm"
+              onClick={() => burgerMenuRef?.current?.removeAttribute("open")}
+            >
+              <HeaderMenuLinks />
+            </ul>
+          </details>
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="relative h-6 w-6">
+              <Image alt="" className="dark:hidden" fill src="/Hedera-Icon-Dark.svg" />
+              <Image alt="" className="hidden dark:block" fill src="/Hedera-Icon-White.svg" />
+            </span>
+            <span className="text-[15px] font-medium tracking-tight">Docket</span>
+          </Link>
+          <ul className="ml-6 hidden items-center gap-1 lg:flex">
             <HeaderMenuLinks />
           </ul>
-        </details>
-        <Link href="/" passHref className="hidden lg:flex items-center gap-3 ml-4 mr-6 shrink-0">
-          <div className="flex relative w-9 h-9">
-            <Image alt="Hedera icon" className="cursor-pointer dark:hidden" fill src="/Hedera-Icon-Dark.svg" />
-            <Image alt="Hedera icon" className="cursor-pointer hidden dark:block" fill src="/Hedera-Icon-White.svg" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-bold leading-tight text-base">Docket</span>
-            <span className="text-[10px] tracking-wider uppercase text-base-content/50 font-medium">
-              Trades on trial · Hedera + ENS
-            </span>
-          </div>
-        </Link>
-        <ul className="hidden lg:flex lg:flex-nowrap menu menu-horizontal px-1 gap-2">
-          <HeaderMenuLinks />
-        </ul>
+        </div>
+        <span className="mono hidden items-center gap-2 rounded-md border border-base-300 px-2.5 py-1 text-[11px] text-base-content/60 sm:flex">
+          <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />
+          testnet + Sepolia · STAGED demo
+        </span>
       </div>
-      <div className="navbar-end grow mr-4">
-        <span className="badge badge-warning badge-outline text-xs">testnet + Sepolia · STAGED demo</span>
-      </div>
-    </div>
+    </header>
   );
 };

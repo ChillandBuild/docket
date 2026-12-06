@@ -10,10 +10,7 @@ export const CaseList = () => {
   const { data: cases, isLoading, error, fromSnapshot, stale } = useCases();
 
   return (
-    <section aria-labelledby="cases" className="flex flex-col gap-3">
-      <h2 id="cases" className="text-lg font-semibold">
-        Cases
-      </h2>
+    <div className="flex flex-col gap-3">
       <SnapshotBanner show={fromSnapshot} stale={stale} />
       {isLoading && (
         <div className="flex flex-col gap-2" aria-label="loading cases">
@@ -31,11 +28,11 @@ export const CaseList = () => {
             <li key={c.id}>
               <Link
                 href={`/case/${c.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary transition-colors"
+                className="panel lift flex flex-wrap items-center justify-between gap-3 px-5 py-4"
               >
                 <div className="flex flex-col">
-                  <span className="font-semibold">{c.ensName}</span>
-                  <span className="text-xs text-base-content/60">
+                  <span className="font-medium">{c.ensName}</span>
+                  <span className="mono text-xs text-base-content/55">
                     {c.mode} · {c.status === "open" ? "objections close in " : "closed "}
                     {c.status === "open" ? <Countdown expiresAt={c.expiresAt} doneLabel="now" /> : fmtWhen(c.expiresAt)}
                   </span>
@@ -46,6 +43,6 @@ export const CaseList = () => {
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 };

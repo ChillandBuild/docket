@@ -8,40 +8,30 @@ import { IDS } from "~~/utils/docket/config";
  */
 export const Footer = () => {
   return (
-    <div className="min-h-0 py-5 px-1 mb-11 lg:mb-0">
-      <div>
-        <div className="fixed flex justify-between items-center w-full z-10 p-4 bottom-0 left-0 pointer-events-none">
-          <div />
-          <SwitchTheme className="pointer-events-auto" />
+    <footer className="mt-16 border-t border-base-300">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-6 text-sm text-base-content/60">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span className="text-base-content">Docket</span>
+          <a href={`https://hashscan.io/testnet/topic/${IDS.logTopic}`} target="_blank" rel="noopener noreferrer" className="draw">
+            HCS decision log
+          </a>
+          <a
+            href={`https://hashscan.io/testnet/contract/${IDS.docketContract}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="draw"
+          >
+            Docket contract
+          </a>
+          <Link href="/proof" className="draw">
+            What&apos;s real, what&apos;s staged
+          </Link>
+        </div>
+        <div className="flex items-center gap-4">
+          <span className="mono text-xs">Hedera testnet · Sepolia ENS · mainnet reads only</span>
+          <SwitchTheme />
         </div>
       </div>
-      <div className="w-full">
-        <ul className="menu menu-horizontal w-full">
-          <div className="flex flex-wrap justify-center items-center gap-3 text-sm w-full text-base-content/60">
-            <a
-              href={`https://hashscan.io/testnet/topic/${IDS.logTopic}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="link hover:text-primary"
-            >
-              HCS log
-            </a>
-            <span className="opacity-30">|</span>
-            <a
-              href={`https://hashscan.io/testnet/contract/${IDS.docketContract}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="link hover:text-primary"
-            >
-              Docket contract
-            </a>
-            <span className="opacity-30">|</span>
-            <Link href="/proof" className="link hover:text-primary">
-              What&apos;s real, what&apos;s staged
-            </Link>
-          </div>
-        </ul>
-      </div>
-    </div>
+    </footer>
   );
 };

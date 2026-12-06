@@ -126,6 +126,17 @@ export interface LiveVerdict {
   readAt: string;
 }
 
+/** GET /api/check/:tokenId (agent src/api/check.ts): a pre-trade check of any Hedera mainnet stablecoin. */
+export interface TokenCheck {
+  token: TokenView;
+  verdict: "buy" | "refuse";
+  reasons: string[];
+  issuerPowers: string[];
+  totalSupply: string;
+  rule: "code";
+  readAt: string;
+}
+
 /** GET /api/replays (agent src/api/replays.ts): a recorded incident, a price rule's action beside Docket's ruling. */
 export interface ReplayInput {
   label: string;
