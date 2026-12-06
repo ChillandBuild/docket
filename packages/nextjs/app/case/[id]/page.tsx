@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Countdown } from "../../_components/Countdown";
 import { LoadError, SnapshotBanner } from "../../_components/SnapshotBanner";
+import { CaseStory } from "./_components/CaseStory";
 import { CheckpointsCard } from "./_components/CheckpointsCard";
 import { ObjectionCard } from "./_components/ObjectionCard";
 import { ObjectionForm } from "./_components/ObjectionForm";
@@ -90,6 +91,8 @@ const CasePage = () => {
               )}
             </p>
           </header>
+
+          <CaseStory c={c} />
 
           <PlanCard plan={c.plan} final={c.finalConditions} planner={c.planner} />
 

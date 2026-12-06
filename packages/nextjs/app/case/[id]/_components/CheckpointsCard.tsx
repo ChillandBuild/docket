@@ -2,7 +2,7 @@ import { safeHref } from "~~/utils/docket/api";
 import { fmtHbar, fmtUsdx, fmtWhen } from "~~/utils/docket/format";
 import type { CaseDetail, Schedule } from "~~/utils/docket/types";
 
-const WHY: Record<string, string> = {
+export const WHY: Record<string, string> = {
   NOT_FROZEN: "an account the plan requires frozen was not frozen",
   SUPPLY_TOO_HIGH: "the token's supply was above the ceiling",
   RESERVE_SHORT: "the reserve was short",
