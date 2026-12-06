@@ -32,10 +32,10 @@ Screen: the case page (plan card), then Sepolia Etherscan for the case registrat
 - **Prem, if the planner run is proven:** "The agent wrote this plan: which accounts must be frozen, how many checkpoints, how much each may spend. Code clamps every number to limits the model cannot move."
 - **Prem, if not:** "We wrote this opening plan by hand. The agent's job is the trial."
 
-### 1:00–1:30 The true objection, paid. Status: bot version READY; hosted guest version NOT PROVEN
+### 1:00–1:30 The true objection, paid. Status: bot version READY; hosted guest version PROVEN as REJECTED (case-0005 seq 16, https://hashscan.io/testnet/transaction/0.0.11726222@1796566105.050781884: the judge refused a stale supply claim against live evidence); an upheld guest objection is not proven
 Screen: the objection card on the case page, with the live line "ENS, read live: kavya-bot.docket.eth lists 0.0.… = the payer". Then the payout on HashScan. Proof: refs.md case-0003 seq 7 (upheld, add_frozen_account 0.0.11726218) and the 5 HBAR payout; same ruling first seen at case-0002 seq 6.
 - **Prem:** "An objector, kavya-bot, our staged bot, paid two HBAR to say the second attacker account still holds coins and is not frozen. Plain code checks first that the account that paid is the account kavya-bot's ENS name lists. It is. The judge, GPT-5.2, checks the evidence and agrees. Code, not the model, decides the change is allowed, because it only makes the plan stricter. Now the plan also requires that second account frozen, and the objector is paid five HBAR: the fee back and three more."
-- Missing: a judge filing this from a **hosted** page. There is no hosted URL and no refs.md row for a guest objection that was upheld. Rehearse it on `localhost` first. A guest's own words may be ruled rejected, so keep the bot take as the safe one.
+- Missing: a judge filing this from a **hosted** page. The page is hosted (https://docket-ten-liart.vercel.app), but refs.md has no row yet for a guest objection filed from it (case-0005 is that run). Rehearse it on `localhost` first. A guest's own words may be ruled rejected, so keep the bot take as the safe one.
 
 ### 1:30–1:50 Refusals. Status: READY
 Screen: the `anon` card (red "≠ the payer"), then the `spam-bot` card (REJECTED). Proof: refs.md case-0003 seq 8 (anon refused unread) and seq 9 (spam rejected, fee kept); [ENS_USAGE row 11](ENS_USAGE.md).
@@ -62,7 +62,7 @@ Screen: the Replays page. Proof: [replays.ts:1-6](../packages/agent/src/api/repl
 Screen: the Proof page; then the HCS log topic 0.0.11726225 on HashScan; then Sepolia names. Proof: [proof/page.tsx](../packages/nextjs/app/proof/page.tsx); refs.md.
 - **Solai:** "Every step is on a public log on Hedera, and every transaction is on HashScan. It is all testnet and Sepolia."
 - **Prem:** "Staged and ours: the USDX token, the attacker, the issuer, the bots, the guest accounts, and the opening plan's situation text and budget. Real: the contract's checks, the ENS names and refusals, the judge, the payouts. Not built: the everyday trade. This is for anyone who has to decide whether to trust an agent with a treasury."
-- Missing: "file one yourself" needs a hosted URL. Add the line only when the URL exists and has been tried in a private window.
+- Missing: "file one yourself" uses the hosted URL (https://docket-ten-liart.vercel.app). Add the line once it has been tried in a private window.
 
 ## Timing if beats stay cut
 
@@ -72,7 +72,7 @@ Beat 2 and the "$0.64" line are replaced, not removed, so the total stays near 3
 
 - [ ] **Run 1, talk-through, no chain.** Read the script against the saved case-0003 page (snapshot) and the HashScan tabs below. Time each beat. Target 3:15–3:35.
 - [ ] **Run 2, live case on localhost.** Stage the crisis (`tx:scenario attack`), freeze A, start the case with bots (`npm run tx:run-case -- case-NNNN 10 --with-bots`, as in refs.md). Check: both bot rulings match the script (kavya UPHELD and paid, anon REFUSED, spam REJECTED), and checkpoint 0 shows `NOT_FROZEN`. Note the real wait times.
-- [ ] **Run 3, hosted, private window, no terminal.** Only when a hosted URL exists. A files a guest objection and one "unlisted" objection from the page. Record whether the guest one is upheld; if not, the bot take stays.
+- [ ] **Run 3, hosted, private window, no terminal.** Hosted URL: https://docket-ten-liart.vercel.app. A files a guest objection and one "unlisted" objection from the page. Record whether the guest one is upheld; if not, the bot take stays.
 - [ ] After every live run: `npm run health -w @docket/agent`, treasury at least 25 HBAR ([staged-case.ts:37](../packages/agent/src/brain/staged-case.ts#L37)), guest accounts funded (backlog says about 6 page objections), `tx:scenario reset` when done.
 - [ ] Say "STAGED" aloud each time you name USDX, the attacker, the issuer, a bot or a guest.
 - [ ] Nobody reads a number that is not on screen.
