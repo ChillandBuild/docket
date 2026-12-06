@@ -5,7 +5,7 @@
     "buildCommand": "npm ci --include=dev -w @docket/agent --ignore-scripts"
   },
   "deploy": {
-    "startCommand": "npm run monitor -w @docket/agent",
+    "startCommand": "npm run agent -w @docket/agent",
     "healthcheckPath": "/",
     "healthcheckTimeout": 120,
     "restartPolicyType": "ON_FAILURE",
