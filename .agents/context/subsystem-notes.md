@@ -36,3 +36,17 @@ One section per subsystem. Only the why and the traps that reading the code will
 
 ## Mirror node
 - `/accounts/{id}/tokens?token.id={token}` returns `freeze_status` (FROZEN / UNFROZEN / NOT_APPLICABLE) and `balance` in one read.
+- A scheduled CONTRACTCALL's token moves (the SaucerSwap USDX into Docket) are NOT in the parent's `token_transfers`: read `/transactions/{transaction_id}`, which lists the child records with their transfers.
+- Balances read right after a transfer can be a few seconds stale (tx:topup's "before" line showed the old operator balance): re-read before reporting.
+
+## Sourcify
+- API v1 (`/server/check-by-addresses`) is removed. Use `GET https://sourcify.dev/server/v2/contract/296/<evm address>` (send a descriptive User-Agent); Docket 0xad35…6d0e = exact_match since Dec 4.
+
+## Funding and scenario state
+- `tx:topup` always pays from the OPERATOR (treasury), never the agent; the agent needs ≥13 HBAR per hero run (health.ts HERO_COST), the operator ≥20 and has a 25 fail floor.
+- `tx:scenario reset` unfreezes attackers A and B. Never run it while a case needs them frozen (every checkpoint would refuse NOT_FROZEN).
+- Re-plan proof: after freeze-a, b-dumps, freeze-b-and-wipe, `tx:replan-case case-0004` passed all 3 checkpoints (refs.md "AI-booked checkpoints PASS").
+
+## Hosting the agent
+- The agent process IS the live case (it watches objections, rules, pays). The host must never sleep: Render's free web services spin down after 15 min idle (render.com/docs/free); Fly.io stops idle machines unless `auto_stop_machines` is off and `min_machines_running = 1`.
+- railway.json started `npm run monitor` (no API) until Dec 6; it now starts `npm run agent`, which also runs the alert loop.

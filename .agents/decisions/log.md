@@ -26,3 +26,4 @@ None yet. No database and no deployed contracts.
 | 2026-12-05 | B writes requests to A in docs/handoff-B-to-A.md, mirroring A's handoff-A-to-B.md | One place per direction; it ships with the push | Chat-only requests |
 | 2026-12-06 | Everyday mode is cut (CLAUDE.md cut list #2); the README says "not built" | Submission is today; the crisis hero now has AI-booked checkpoints that pass and swap (case-0004 rev 1), which covers H1 | Building the swap route on submission day |
 | 2026-12-06 | Prem's session does A's remaining docs and chain steps (docs/FINISH_PLAN.md), owner-approved cross-lane work | Submission day; Solai keeps Railway and the Discord question | Waiting for A on every item |
+| 2026-12-06 | Prem decides for the team from here (Solai busy with other work); Solai's items are done from Prem's session unless they need Solai's own key | Submission day, one decider avoids waiting | Waiting on A for each call |
