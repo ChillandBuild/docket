@@ -1,17 +1,35 @@
 # Docket
 
-<One line: what it does and for whom.>
+A treasury agent on Hedera that puts every stablecoin trade on trial before it swaps: the plan is public for a window, anyone can pay to object, and the contract re-checks the facts on-chain at the moment it buys.
 
-**Live demo:** <url> · **Video:** <url> · **Built at:** ETHGlobal <event name, year>
+**Live demo:** <url> · **Video:** <url> · **Built at:** ETHGlobal, December 2026
 
 ## The problem
-<Two or three sentences.>
+When a stablecoin breaks (an unbacked mint, a dump into the pool), a treasury bot that buys the dip acts on facts that can change between deciding and swapping. A human reviewer is slow, and an AI deciding alone can be wrong or talked into a bad trade. Nobody outside can see the plan, challenge it, or check it was still true when the money moved.
 
 ## What it does
-<One paragraph, plus a screenshot.>
+The agent (a planner model, bounded by code) writes a plan: which accounts must be frozen, a price ceiling, a supply cap, 1 to 3 buys. The plan opens as a case: an ENS name `case-NNNN.docket.eth` whose expiry is the trial window. During the window anyone can object by paying 2 HBAR to a HIP-991 topic; an objector is known by an ENS name whose `hedera.account` record lists the paying account, or the objection is refused unread. A judge model rules on each objection, and code lets a ruling only tighten the plan; an upheld objection is paid 5 HBAR. When the window closes, the Docket contract books its own checkpoints with HIP-1215, and at each one it re-reads freeze status, token keys and supply on-chain: if any condition fails it refuses, otherwise it swaps on SaucerSwap with a minimum output. Every step is logged to HCS. The page (`packages/nextjs`) shows the case, its countdown, the objections and rulings, and each checkpoint with its HashScan link.
 
 ## Architecture
-<Diagram (mermaid or image) and a short description of each component.>
+```mermaid
+flowchart LR
+  P[Planner model<br/>+ code bounds] --> C[Case opens<br/>case-NNNN.docket.eth<br/>expiry = window]
+  O[Objector<br/>pays 2 HBAR<br/>HIP-991 topic] --> A{Admit:<br/>ENS name lists payer?}
+  A -- no --> R[Refused unread]
+  A -- yes --> J[Judge model] --> G[Tighten-only guard<br/>code] --> C
+  G -- upheld --> PAY[Pay 5 HBAR to the payer]
+  C -- window closes --> D[Docket contract<br/>HIP-1215 checkpoints]
+  D -- checks fail --> X[CheckpointFailed]
+  D -- checks pass --> S[SaucerSwap swap<br/>with min output]
+  C & J & PAY & D --> L[HCS log topic]
+  L --> API[Agent API] --> UI[Demo page]
+```
+- `packages/foundry`: `Docket.sol`, the contract that books its own checkpoints and checks freeze status, keys and supply at fire time before it swaps (Person A).
+- `packages/agent/src/hedera`: HTS, HCS, HIP-991 and mirror-node calls, payouts, `openPlan` (Person A).
+- `packages/agent/src/brain`: the planner, `admit` (the ENS check before any model sees an objection), the judge, the tighten-only guard and the case lifecycle (Person B).
+- `packages/agent/src/ens`: case names, objector lookup and guest names on Sepolia ENSv2 (Person B).
+- `packages/agent/src/api`: the HTTP API the page reads; it rebuilds every case from the HCS log, and rate-limits objections (Person B).
+- `packages/nextjs`: the demo page (Person B).
 
 ## How each sponsor is used
 ### <Sponsor A> (Hedera)
@@ -34,11 +52,7 @@ What ENS does not prove here: `hedera.account` is a text record that the name's 
 The ENS table of requirements and evidence is in [`docs/PRIZES.md`](docs/PRIZES.md).
 
 ## Prize qualification checklist
-One table per track, copied line by line from the prize text. Include anything not built.
-
-| Requirement | Status | Evidence |
-|---|---|---|
-| | ✅ / ⚠️ partial / ❌ not built | file:line, address, tx link |
+The requirement-by-requirement tables, copied from the prize text with evidence for each line and what is not built, are in [`docs/PRIZES.md`](docs/PRIZES.md).
 
 ## Proof
 Every row is a transaction you can open. Hedera testnet unless it says mainnet. **STAGED** = a token, account or market move we created to play the crisis (CLAUDE.md rule 7); the contract checks against it are real. Full log with gas and findings: [`docs/refs.md`](docs/refs.md).
@@ -50,8 +64,8 @@ Every row is a transaction you can open. Hedera testnet unless it says mainnet. 
 | 3 | A checkpoint **refuses** on-chain: account 0.0.B not frozen → `CheckpointFailed(NOT_FROZEN)`, nothing bought | real check, STAGED market | [refused checkpoint](https://hashscan.io/testnet/transaction/1796379035.106881208) |
 | 4 | A checkpoint refuses when supply is above the plan's ceiling → `SUPPLY_TOO_HIGH` | real check, STAGED token | [refused checkpoint](https://hashscan.io/testnet/transaction/1796375210.106891208) (earlier deployment 0.0.11725987, same check) |
 | 5 | Cancelling a plan deletes its remaining schedule; the later checkpoint never fires | real | [cancel](https://hashscan.io/testnet/transaction/0x6731a9fd0e0a06786f7649b0482d79dcbb9daee0802971de831b4db2a5667850) |
-| 6 | The tightened re-plan (A and B frozen, supply ≤ post-wipe, freeze + wipe keys present, $0.80 price ceiling) is booked | real | [re-plan](https://hashscan.io/testnet/transaction/0x4183840d5b261a992c097d79ed7e5d99bd2178f64ec7906b99b1d7079ba69999) |
-| 7 | Its checkpoints **pass** and swap on SaucerSwap with an on-chain minimum output | real swap, STAGED token | [checkpoint 0](https://hashscan.io/testnet/transaction/1796379121.208882716) · [checkpoint 1](https://hashscan.io/testnet/transaction/1796379151.029315733) |
+| 6 | The tightened re-plan (A and B frozen, supply ≤ post-wipe, freeze + wipe keys present, $0.80 price ceiling) is booked | real (run by a script, no AI: `tx:hero-onchain`) | [re-plan](https://hashscan.io/testnet/transaction/0x4183840d5b261a992c097d79ed7e5d99bd2178f64ec7906b99b1d7079ba69999) |
+| 7 | Its checkpoints **pass** and swap on SaucerSwap with an on-chain minimum output | real swap, STAGED token (script-run, no AI) | [checkpoint 0](https://hashscan.io/testnet/transaction/1796379121.208882716) · [checkpoint 1](https://hashscan.io/testnet/transaction/1796379151.029315733) |
 | 8 | Objections cost 2 HBAR (HIP-991 topic fee), read back with the payer taken from the chain | real fee, STAGED bot | [paid objection](https://hashscan.io/testnet/transaction/0.0.11726219@1796382960.028343508) |
 | 9 | Plain-text spam still pays and is flagged malformed; a fee cap below 2 HBAR is refused by the network | real, STAGED bots | [spam](https://hashscan.io/testnet/transaction/0.0.11726220@1796382962.348273883) · [refused cap](https://hashscan.io/testnet/transaction/0.0.11726221@1796382963.395655085) |
 | 10 | Every case, objection, ruling and checkpoint is logged to HCS | real | [log topic 0.0.11726225](https://hashscan.io/testnet/topic/0.0.11726225) |
@@ -100,14 +114,27 @@ ETHGlobal requires this. Projects built entirely by AI can lose partner-prize an
 - Specs, prompts and plans are committed: `CLAUDE.md`, `.claude/`, `docs/`, `.agents/`
 
 ## Run it locally
+Node 22 (`.nvmrc`), npm workspaces, and Foundry for the contract.
 ```bash
-# install
-# environment (variable names only, see env.example)
-# run
+npm install
+cp env.example .env   # fill in testnet/Sepolia keys only; the variable names and what each is for are in env.example
+npm run agent -w @docket/agent          # the agent API on PORT (default 8787)
+npm run next:dev                         # the page on http://localhost:3000; set NEXT_PUBLIC_DOCKET_API_URL to the API
 ```
+Without a reachable API the page shows a recorded snapshot under a banner. Scripts that send transactions are named `tx:*` (for example `npm run tx:run-case -w @docket/agent -- case-0005 10 --with-bots`); they spend testnet HBAR and Sepolia ETH.
 
 ## Tests
-<How to run them, and what they cover, including the failure paths.>
+```bash
+npm test -w @docket/agent            # vitest: 187 pass, 14 skipped (the live ones)
+npm run test:live -w @docket/agent   # adds read-only live tests against testnet and Sepolia
+npm run foundry:test                 # forge: 34 pass
+```
+They cover the failure paths on purpose: the guard refuses every loosening of a plan (hostile tests), `admit` refuses an objection whose ENS name doesn't list the payer, a late or pre-window objection is refused, the 3-payout cap, the planner's output clamped to hard limits, the API's rate limits, body caps and link allowlist, and the contract's refusals (not frozen, supply too high, missing keys, price below minimum output).
 
 ## Honest limits
-<What doesn't work yet, and what you'd do next.>
+- No AI-booked checkpoint has passed yet. The swaps that passed (proof rows 6-7) were run by a script with no AI (`tx:hero-onchain`). Both AI-run cases (case-0003, case-0004) refused every checkpoint, correctly, because the staged attacker was not frozen.
+- The fee collector of the objection topic is a single key; the 2-of-2 key (so the agent can never spend it) is not deployed yet.
+- Everyday mode (a normal trade whose checkpoint passes) is not built.
+- `hedera.account` is a text record written by the name's controller, not a signed consent from the Hedera account (ENSIP-28 not implemented).
+- Not built: names on mainnet, x402 data payments, on-chain agent identity (ERC-8004 / HCS-14).
+- Next: freeze the attacker and re-plan case-0004 so an AI-booked checkpoint passes; the 2-of-2 collector; everyday mode.
