@@ -38,7 +38,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const usd = (x: number) => `$${x.toFixed(3)}`; // a price
 const money = (x: number) => (x >= 1 ? `$${Math.round(x).toLocaleString("en-US")}` : `$${x.toFixed(2)}`); // an amount
 
-function view(audit: TokenAudit, market: MarketPrice): TokenView {
+export function view(audit: TokenAudit, market: MarketPrice): TokenView {
   return {
     tokenId: audit.tokenId,
     name: audit.name,

@@ -28,13 +28,14 @@ claude mcp add docket -e DOCKET_API_URL=http://localhost:8787 -- npx tsx package
 
 `DOCKET_API_URL` is the bare host, with no `/api` at the end; the server appends the path itself. Optional settings: `SEPOLIA_RPC_URL` and `ENS_PARENT_NAME` (default `docket.eth`) for discovery.
 
-Try asking: *"Using Docket, is USDC[hts] safe to buy right now? And what happened in case-0004?"*
+Try asking: *"Using Docket, is Hedera token 0.0.1055459 safe to buy right now? And what happened in case-0004?"*
 
 ## Tools
 
 | Tool | What it does | API route | Writes? |
 |---|---|---|---|
 | `docket_live_verdict` | Live verdict on bridged USDC[hts] vs native USDC (Hedera mainnet reads, plain code rule, no model) | `GET /api/verdict/live` | no |
+| `docket_check_token` | Pre-trade check of **any** Hedera mainnet stablecoin: live SaucerSwap price and pool depth, paused or not, and what the issuer can still do. Buy only within 5% of $1, in a pool over $10,000, and not paused | `GET /api/check/:tokenId` | no |
 | `docket_list_cases` | Every case, rebuilt from the public HCS log | `GET /api/cases` | no |
 | `docket_get_case` | One case: the planner's plan, objections and ENS check, rulings, payouts, checkpoints with HashScan links | `GET /api/cases/:id` | no |
 | `docket_replays` | Recorded past depegs (USR, USDC[hts]), labelled as recorded | `GET /api/replays` | no |
@@ -48,7 +49,7 @@ Case and health output ends with a note that the crisis is STAGED (CLAUDE.md rul
 
 ## Tests
 ```bash
-npm test -w @docket/mcp                                               # 16 unit tests, fake fetch
+npm test -w @docket/mcp                                               # 18 unit tests, fake fetch
 DOCKET_API_URL=http://localhost:8787 npx tsx packages/mcp/test/smoke.live.ts  # live: spawns the server over stdio, calls every read tool
 ```
 The live smoke test never calls `docket_file_objection`.

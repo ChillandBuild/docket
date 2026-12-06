@@ -53,6 +53,21 @@ describe("read tools hit the right route", () => {
   });
 });
 
+describe("checkToken", () => {
+  it("calls /api/check/:id for a valid id, without the STAGED note (mainnet data)", async () => {
+    const { f, calls } = fake(200, '{"verdict":"buy"}');
+    const r = await tools.checkToken(API, f, " 0.0.456858 ");
+    expect(calls[0]!.url).toBe(`${API}/api/check/0.0.456858`);
+    expect(out(r)).not.toContain(STAGED_NOTE);
+  });
+  it("refuses a bad id without calling", async () => {
+    const { f, calls } = fake(200, "{}");
+    expect((await tools.checkToken(API, f, "USDC")).isError).toBe(true);
+    expect((await tools.checkToken(API, f, "0.0.1/../../x")).isError).toBe(true);
+    expect(calls).toHaveLength(0);
+  });
+});
+
 describe("fileObjection", () => {
   it("posts {text, as: guest} to the case", async () => {
     const { f, calls } = fake(200, '{"seq":12,"txId":"0.0.1@1.2"}');

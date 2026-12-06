@@ -4,10 +4,12 @@
 //   POST /api/cases/:id/objections      { text, as } → { seq, txId }   rate-limited
 //   GET  /api/replays                   Replay[]               (recorded incidents, ruled by verdict.ts's code)
 //   GET  /api/verdict/live              mainnet USDC[hts] vs native USDC inputs (read-only)
+//   GET  /api/check/:tokenId            TokenCheck             (any Hedera mainnet token, read-only)
 //   GET  /api/health                    agent, mirror node, ENS, treasury and guest balances
 // The 3-upheld-payout cap lives in the lifecycle, where money moves; the API only shows payoutsLeft.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { clientIp, cors, HttpError, readJson, sendJson } from "./http.js";
+import { TOKEN_ID } from "./check.js";
 import { ObjectionDesk, parseObjectionRequest } from "./objections.js";
 import type { CaseStore } from "./store.js";
 
@@ -17,12 +19,15 @@ export interface ApiDeps {
   health: () => Promise<unknown>;
   liveVerdict: () => Promise<unknown>;
   replays: () => Promise<unknown[]>;
+  /** Pre-trade check of any mainnet token (check.ts). Absent: the route 404s. */
+  checkToken?: (tokenId: string) => Promise<unknown>;
   pageOrigin: string;
   trustProxy: boolean;
   log?: (line: string) => void;
 }
 
 const CASE_PATH = /^\/api\/cases\/(case-\d{4,8})$/;
+const CHECK_PATH = /^\/api\/check\/([^/]{1,40})$/;
 const OBJECTION_PATH = /^\/api\/cases\/(case-\d{4,8})\/objections$/;
 
 /** Caches an expensive read (mainnet, health) for `ms`, sharing one in-flight call. */
@@ -65,6 +70,12 @@ export function createApi(deps: ApiDeps): Server {
       return sendJson(res, 201, { seq: r.seq, txId: r.txId });
     }
     if (method === "GET" && path === "/api/replays") return sendJson(res, 200, await deps.replays());
+    m = CHECK_PATH.exec(path);
+    if (method === "GET" && m && deps.checkToken) {
+      const id = decodeURIComponent(m[1]!);
+      if (!TOKEN_ID.test(id)) throw new HttpError(400, "token id must look like 0.0.456858");
+      return sendJson(res, 200, await deps.checkToken(id));
+    }
     if (method === "GET" && path === "/api/verdict/live") return sendJson(res, 200, await deps.liveVerdict());
     if (method === "GET" && (path === "/api/health" || path === "/health")) return sendJson(res, 200, await deps.health());
     // Railway's health check (railway.json healthcheckPath "/"): the process is up. Health details are at /api/health.

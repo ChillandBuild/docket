@@ -21,6 +21,7 @@ console.log(`tools: ${tools.map((t) => `${t.name}${t.annotations?.destructiveHin
 const calls: [string, Record<string, unknown>][] = [
   ["docket_health", {}],
   ["docket_live_verdict", {}],
+  ["docket_check_token", { tokenId: "0.0.1055459" }],
   ["docket_list_cases", {}],
   ["docket_get_case", { id: "case-0004" }],
   ["docket_replays", {}],

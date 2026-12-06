@@ -8,10 +8,14 @@
 import { parentName } from "../ens/index.js";
 import { submitObjection } from "../hedera/index.js";
 import { deployments, mirror, named } from "../hedera/config.js";
+import { tokenAuditFromMirror } from "../hedera/reads.js";
+import { marketPrice } from "../hedera/market.js";
 import { health } from "../hedera/health.js";
 import { alertText, shouldAlert, type AlertState } from "../hedera/monitor.js";
 import { liveVerdictInputs } from "../hedera/market.js";
 import { runStagedCase } from "../brain/staged-case.js";
+import { ruleTokenCheck } from "./check.js";
+import { HttpError } from "./http.js";
 import { ObjectionDesk, type SubmitAsGuest } from "./objections.js";
 import { cached, createApi } from "./server.js";
 import { CaseStore } from "./store.js";
@@ -42,12 +46,32 @@ const canPay = async (guest: number) => {
   return bal >= GUEST_MIN_TINYBAR;
 };
 
+// Pre-trade check of any mainnet token (check.ts): cached 60 s per token, at most CHECK_CACHE_MAX tokens kept.
+const CHECK_CACHE_MAX = 200;
+const checks = new Map<string, () => Promise<unknown>>();
+const checkToken = (tokenId: string) => {
+  let fn = checks.get(tokenId);
+  if (!fn) {
+    if (checks.size >= CHECK_CACHE_MAX) checks.delete(checks.keys().next().value!);
+    fn = cached(async () => {
+      const t = await mirror<Parameters<typeof tokenAuditFromMirror>[0]>("mainnet", `/tokens/${tokenId}`, 1).catch((e: unknown) => {
+        if (e instanceof Error && /HTTP 404/.test(e.message)) throw new HttpError(404, `no token ${tokenId} on Hedera mainnet`);
+        throw e;
+      });
+      return ruleTokenCheck(tokenAuditFromMirror(t, "mainnet"), await marketPrice(tokenId, "mainnet"));
+    }, 60_000);
+    checks.set(tokenId, fn);
+  }
+  return fn();
+};
+
 const server = createApi({
   store: new CaseStore(<T,>(p: string) => mirror<T>("testnet", p), logTopic, 5000, Date.now, say),
   desk: new ObjectionDesk(submitAsGuest, GUESTS, parentName(), Date.now, canPay),
   health: cached(health, 15_000),
   liveVerdict: cached(async () => ruleLiveVerdict(await liveVerdictInputs()), 60_000), // mainnet reads, a code rule
   replays, // B8: recorded incidents, static
+  checkToken, // any mainnet token, read-only
   pageOrigin: process.env.DOCKET_PAGE_ORIGIN ?? "http://localhost:3000",
   trustProxy: process.env.TRUST_PROXY === "1",
   log: say,

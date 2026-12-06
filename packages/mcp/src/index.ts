@@ -23,7 +23,7 @@ const server = new McpServer(
   { name: "docket", version: "0.0.1" },
   {
     instructions:
-      "Docket is a court for an AI trading agent's plan on Hedera testnet. Before buying a stablecoin that may be depegging, call docket_live_verdict. " +
+      "Docket is a court for an AI trading agent's plan on Hedera testnet. Before buying any Hedera stablecoin, call docket_check_token with its token id (docket_live_verdict compares the two USD Coins). " +
       "Cases show the agent's plan, the objections, the rulings and the on-chain checkpoints (each with a HashScan link). " +
       "docket_file_objection spends testnet HBAR from a staged guest account: ask the user before calling it. Everything on testnet; the crisis is STAGED.",
   },
@@ -36,6 +36,16 @@ server.registerTool("docket_live_verdict", {
   description: "Docket's live verdict on bridged USDC[hts] vs native USDC on Hedera mainnet: price, liquidity and the code rule's answer. A plain code rule over live mainnet reads, no model.",
   annotations: ro,
 }, () => tools.liveVerdict(api, f));
+
+server.registerTool("docket_check_token", {
+  title: "Pre-trade check of any Hedera stablecoin (mainnet, read-only)",
+  description:
+    "Is this stablecoin safe to buy right now? Reads any Hedera mainnet token live: its SaucerSwap price and pool depth, " +
+    "whether transfers are paused, and what the issuer can still do (mint, freeze, wipe). Plain code rule: buy only within 5% of $1 " +
+    "in a pool over $10,000 and not paused. Built for stablecoins: any other token reads as off $1.",
+  inputSchema: { tokenId: z.string().describe("Hedera token id, e.g. 0.0.456858 (USDC) or 0.0.1055459 (USDC[hts])") },
+  annotations: ro,
+}, ({ tokenId }) => tools.checkToken(api, f, tokenId));
 
 server.registerTool("docket_list_cases", {
   title: "List cases",

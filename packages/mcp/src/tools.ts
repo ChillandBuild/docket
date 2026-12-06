@@ -17,6 +17,7 @@ export const TIMEOUT_MS = 15_000;
 /** Same limit the API enforces (objections.ts MAX_TEXT_CHARS); checked here so the caller gets a clear message. */
 export const MAX_OBJECTION_CHARS = 500;
 const CASE_ID = /^case-\d{4,8}$/;
+const TOKEN_ID = /^0\.0\.\d{1,10}$/;
 
 export const STAGED_NOTE =
   "Note: Docket runs on Hedera testnet and Sepolia. The USDX crisis, its token, pool, attackers, objector bots and guest accounts are STAGED by the Docket team; the contract checks, schedules, swaps, fees, payouts and the HCS log are real testnet transactions.";
@@ -69,6 +70,10 @@ export const tools = {
   listCases: (api: string, f: Fetch) => callApi(api, f, "/api/cases"),
   getCase: (api: string, f: Fetch, id: string) =>
     CASE_ID.test(id) ? callApi(api, f, `/api/cases/${id}`) : Promise.resolve(text(`case id must look like case-0004, got ${JSON.stringify(id)}`, true)),
+  checkToken: (api: string, f: Fetch, tokenId: string) =>
+    TOKEN_ID.test(tokenId.trim())
+      ? callApi(api, f, `/api/check/${tokenId.trim()}`, undefined, false)
+      : Promise.resolve(text(`token id must look like 0.0.456858, got ${JSON.stringify(tokenId)}`, true)),
   replays: (api: string, f: Fetch) => callApi(api, f, "/api/replays", undefined, false),
   health: (api: string, f: Fetch) => callApi(api, f, "/api/health"),
   fileObjection: (api: string, f: Fetch, caseId: string, objection: string) => {
