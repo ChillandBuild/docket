@@ -47,11 +47,11 @@ Screen: HashScan, the Docket contract's scheduled call, `CheckpointFailed(NOT_FR
 - **Solai:** "Ten minutes pass, the name expires, and Hedera itself calls our contract. The contract looks at the chain again. A required account is not frozen. So it refuses, and nothing is bought. No bot sent this call; the contract booked it itself."
 - Cut: "The old plan would have bought here at $0.64." Nothing in refs.md proves it.
 
-### 2:20–2:45 Issuer wipes, plan re-booked, checkpoints pass. Status: on-chain half READY; agent-driven re-plan written, no proven run
-The case flow still books only revision 0. A separate re-plan step now exists ([replanCase, lifecycle.ts:304](../packages/agent/src/brain/lifecycle.ts#L304), run with `npm run tx:replan-case -w @docket/agent -- <case-NNNN>`; it refuses anything looser than the plan in force), but refs.md has no run of it. The passes proven today come from A's script with no brain involved. If a `tx:replan-case` run passes its checkpoints, add its HashScan links here, switch this beat to the agent, and mark it READY.
-Screen: HashScan, the two passed checkpoints. Proof: refs.md "Hero on-chain rehearsal" (rev 1 open, checkpoint 0 and 1 PASSED, buys at about $0.31–0.32). Label it "STAGED, run by script".
-- **Solai:** "Here the issuer froze the second account and wiped the stolen coins. This part we ran by script, on a staged token, to prove the contract side. The tighter plan was booked, both checkpoints pass, and each swap on SaucerSwap has a minimum output the contract enforces."
-- Do not say $0.43. The rehearsal bought at roughly $0.31 to $0.32.
+### 2:20–2:45 Issuer wipes, plan re-booked, checkpoints pass. Status: READY (agent-driven: case-0004 revision 1, refs.md "AI-booked checkpoints PASS", README proof row 16)
+The re-plan step ([replanCase, lifecycle.ts:304](../packages/agent/src/brain/lifecycle.ts#L304), `npm run tx:replan-case -w @docket/agent -- case-0004`) re-booked case-0004's plan in force: the gpt-5.2 plan plus the upheld objection, with the supply cap tightened to the live supply. It refuses anything looser. Run Dec 6, all 3 checkpoints passed.
+Screen: HashScan, case-0004's three passed checkpoints (https://hashscan.io/testnet/transaction/1796532264.050401208). Proof: refs.md "AI-booked checkpoints PASS" (revision 1, all 3 PASSED, buys at about $0.32–0.33). Label the token and the freezes STAGED; the plan is the agent's. The older script-run rehearsal ("Hero on-chain rehearsal") is the backup.
+- **Solai:** "Here the issuer froze the second account and wiped the stolen coins. The crisis is staged by us; the plan is the agent's. Its tighter plan, the one the objection forced, is booked again, all three checkpoints pass, and each swap on SaucerSwap has a minimum output the contract enforces."
+- Do not say $0.43. case-0004 bought at roughly $0.32 to $0.33 (the rehearsal at $0.31 to $0.32).
 
 ### 2:45–3:10 Replays. Status: READY (recorded, not live)
 Screen: the Replays page. Proof: [replays.ts:1-6](../packages/agent/src/api/replays.ts#L1-L6), [replays-data.json](../packages/agent/src/api/replays-data.json), test [replays.test.ts](../packages/agent/test/replays.test.ts); the page badge says "recorded replay, not live".

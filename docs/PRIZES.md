@@ -16,7 +16,7 @@ Judged on: how smart and useful the agent is, not how much it makes.
 
 | # | Qualification requirement (copied exactly) | How we meet it | Demo step (TEAM_PLAN §7) | Evidence (file:line, address, tx hash) | Status |
 |---|---|---|---|---|---|
-| H1 | An AI agent that decides on and executes at least one DeFi action on Hedera testnet or mainnet, such as a trade, order, deposit, repayment or vote. | SaucerSwap swap the agent decided, run by `Docket.fire` from its own HIP-1215 scheduled call (PRD §7.1). Open question for Hedera: does a scheduled swap count as "executes"? | 0:20–0:40, 2:20–2:45 | | ☐ |
+| H1 | An AI agent that decides on and executes at least one DeFi action on Hedera testnet or mainnet, such as a trade, order, deposit, repayment or vote. | SaucerSwap swap the agent decided, run by `Docket.fire` from its own HIP-1215 scheduled call (PRD §7.1). Open question for Hedera: does a scheduled swap count as "executes"? | 0:20–0:40, 2:20–2:45 | case-0004 revision 1: gpt-5.2's plan (tightened by an upheld objection), 3 checkpoints PASSED and swapped: [cp 0](https://hashscan.io/testnet/transaction/1796532264.050401208) · [cp 1](https://hashscan.io/testnet/transaction/1796532324.110230208) · [cp 2](https://hashscan.io/testnet/transaction/1796532384.002927208); refs.md "AI-booked checkpoints PASS"; README proof row 16 | ☑ |
 | H2 | Public GitHub repo with a README covering setup, architecture and how the agent makes its decisions. | README + `docs/DECISIONS.md` (what the AI decides vs. what the contract checks). Repo goes public at S5 | README | | ☐ |
 | H3 | Demo video of five minutes or less showing the agent making a decision and acting on it. | 3:30 video, TEAM_PLAN §7 | whole video | | ☐ |
 
