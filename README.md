@@ -2,7 +2,7 @@
 
 A treasury agent on Hedera that puts every stablecoin trade on trial before it swaps: the plan is public for a window, anyone can pay to object, and the contract re-checks the facts on-chain at the moment it buys.
 
-**Live demo:** <url> · **Video:** <url> · **Built at:** ETHGlobal, December 2026
+**Live demo:** https://docket-ten-liart.vercel.app (agent API: https://docket-agent.onrender.com/api/health; free instance, the first load after a quiet spell takes about a minute) · **Video:** <url> · **Built at:** ETHGlobal, December 2026
 
 ## The problem
 When a stablecoin breaks (an unbacked mint, a dump into the pool), a treasury bot that buys the dip acts on facts that can change between deciding and swapping. A human reviewer is slow, and an AI deciding alone can be wrong or talked into a bad trade. Nobody outside can see the plan, challenge it, or check it was still true when the money moved.
