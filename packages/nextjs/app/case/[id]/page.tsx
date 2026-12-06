@@ -12,7 +12,32 @@ import { PlanCard } from "./_components/PlanCard";
 import { useCase } from "~~/hooks/docket/useDocket";
 import { useEnsCase } from "~~/hooks/docket/useEns";
 import { safeHref } from "~~/utils/docket/api";
-import { STATUS_BADGE, STATUS_LABEL, fmtWhen } from "~~/utils/docket/format";
+import { STATUS_BADGE, STATUS_LABEL, fmtHbar, fmtWhen } from "~~/utils/docket/format";
+import { type CaseOutcome, summarize } from "~~/utils/docket/story";
+
+const Outcome = ({ o }: { o: CaseOutcome }) => {
+  const tiles: [string, string, string][] = [
+    ["Objections upheld", `${o.upheld} of ${o.objections}`, o.upheld > 0 ? "the plan got stricter" : "no change to the plan"],
+    [
+      "Checkpoints",
+      o.passed + o.refused === 0 ? "not fired" : `${o.refused} blocked · ${o.passed} passed`,
+      "re-checked on-chain by the contract",
+    ],
+    ["HBAR spent", fmtHbar(o.spentTinybar.toString()), o.passed === 0 ? "nothing bought, nothing lost" : "swapped on SaucerSwap"],
+    ["Paid to objectors", fmtHbar(String(o.payouts * 5e8)), `${o.payouts} payout${o.payouts === 1 ? "" : "s"}, 2 + 3 HBAR each`],
+  ];
+  return (
+    <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-base-300 bg-base-300 lg:grid-cols-4">
+      {tiles.map(([k, v, note]) => (
+        <div key={k} className="flex flex-col gap-1 bg-base-100 p-4">
+          <dt className="eyebrow">{k}</dt>
+          <dd className="tabular m-0 text-2xl font-medium tracking-tight">{v}</dd>
+          <dd className="m-0 text-xs text-base-content/55">{note}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
 
 const CasePage = () => {
   const { id } = useParams<{ id: string }>();
@@ -32,9 +57,13 @@ const CasePage = () => {
 
       <SnapshotBanner show={fromSnapshot} stale={stale} />
       {isLoading && (
-        <div className="flex flex-col gap-3" aria-label="loading case">
-          <div className="skeleton h-24 w-full" />
-          <div className="skeleton h-40 w-full" />
+        <div className="flex flex-col gap-4" aria-live="polite">
+          <div className="flex items-center gap-3 text-sm text-base-content/70">
+            <span className="loading loading-spinner loading-sm text-primary" aria-hidden />
+            Rebuilding {id} from the public HCS log on Hedera testnet…
+          </div>
+          <div className="skeleton h-24 w-full" aria-hidden />
+          <div className="skeleton h-40 w-full" aria-hidden />
         </div>
       )}
       {!isLoading && !c && <LoadError message={error?.status === 404 ? `There is no case ${id}.` : (error?.message ?? "Couldn't load this case.")} />}
@@ -46,7 +75,7 @@ const CasePage = () => {
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="m-0 text-3xl sm:text-5xl break-all">{c.ensName}</h1>
               <span className={`badge ${STATUS_BADGE[c.status] ?? "badge-ghost"}`}>{STATUS_LABEL[c.status] ?? c.status}</span>
-                          </div>
+            </div>
             {clock && (
               <p className="text-sm">
                 {open ? (
@@ -90,6 +119,7 @@ const CasePage = () => {
                 </a>
               )}
             </p>
+            <Outcome o={summarize(c)} />
           </header>
 
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">

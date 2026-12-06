@@ -1,8 +1,9 @@
+import { ShieldCheckIcon } from "@heroicons/react/24/outline";
 import { safeHref } from "~~/utils/docket/api";
 import { fmtHbar, fmtUsdx, fmtWhen } from "~~/utils/docket/format";
 import type { CaseDetail, Schedule } from "~~/utils/docket/types";
 
-export const WHY: Record<string, string> = {
+export const WHY: { [code: string]: string } = {
   NOT_FROZEN: "an account the plan requires frozen was not frozen",
   SUPPLY_TOO_HIGH: "the token's supply was above the ceiling",
   RESERVE_SHORT: "the reserve was short",
@@ -31,7 +32,7 @@ const Booking = ({ c, s, latest }: { c: CaseDetail; s: Schedule; latest: boolean
         const r = c.checkpoints.find(k => k.revision === s.revision && k.index === b.index);
         const href = safeHref(r?.link);
         return (
-          <li key={b.index} className="flex flex-wrap items-center justify-between gap-2 rounded-box bg-base-200 p-3">
+          <li key={b.index} className="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 py-3">
             <span>
               Checkpoint {b.index} · fires {fmtWhen(b.fireAt)}
             </span>
@@ -46,7 +47,9 @@ const Booking = ({ c, s, latest }: { c: CaseDetail; s: Schedule; latest: boolean
             )}
             {r?.kind === "failed" && (
               <span className="flex flex-wrap items-center gap-2">
-                <span className="badge badge-error">REFUSED {r.codeName}</span>
+                <span className="badge tone-protected border-0 font-medium">
+                  <ShieldCheckIcon className="h-3.5 w-3.5" aria-hidden /> Blocked · {r.codeName}
+                </span>
                 <span className="text-sm">{WHY[r.codeName ?? ""] ?? ""}: no swap</span>
                 {typeof r.poolPriceUsd === "number" && (
                   <span className="text-sm text-base-content/70">

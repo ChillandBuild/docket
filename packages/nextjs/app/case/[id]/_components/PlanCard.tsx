@@ -1,4 +1,5 @@
 import { hashscanAccount } from "~~/utils/docket/api";
+import { labelAccount } from "~~/utils/docket/config";
 import { fmtHbar, fmtUsdx, fmtWhen } from "~~/utils/docket/format";
 import type { CaseDetail, Conditions, Plan } from "~~/utils/docket/types";
 
@@ -11,10 +12,10 @@ const Accounts = ({ ids, added = [] }: { ids: string[]; added?: string[] }) => (
         <li key={id}>
           {href ? (
             <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
-              {id}
+              {labelAccount(id)}
             </a>
           ) : (
-            <span className={cls}>{id}</span>
+            <span className={cls}>{labelAccount(id)}</span>
           )}
         </li>
       );
@@ -70,7 +71,7 @@ export const PlanCard = ({ plan, final, planner }: { plan: Plan | null; final: C
             {after ? <Accounts ids={after} added={added} /> : <span className="text-sm text-base-content/60">still on trial</span>}
           </div>
         </div>
-        {added.length > 0 && <p className="text-sm text-success">The trial added {added.join(", ")}: a stricter plan.</p>}
+        {added.length > 0 && <p className="text-sm text-success">The trial added {added.map(labelAccount).join(", ")}: a stricter plan.</p>}
         {plan && plan.checkpoints.length > 0 && (
           <div className="overflow-x-auto">
             <table className="table table-sm">

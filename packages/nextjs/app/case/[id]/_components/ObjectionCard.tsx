@@ -2,9 +2,10 @@
 
 import { useEnsHederaAccount } from "~~/hooks/docket/useEns";
 import { hashscanAccount, hashscanTx, safeHref } from "~~/utils/docket/api";
+import { labelAccount } from "~~/utils/docket/config";
 import type { ObjectionView, PlanChange } from "~~/utils/docket/types";
 
-const VERDICT_BADGE: Record<string, string> = {
+const VERDICT_BADGE: { [v: string]: string } = {
   upheld: "badge-success",
   rejected: "badge-error",
   refused: "badge-warning",
@@ -14,7 +15,7 @@ const VERDICT_BADGE: Record<string, string> = {
 export function describeChange(c: PlanChange): string | null {
   switch (c.kind) {
     case "add_frozen_account":
-      return `also require ${c.account} to be frozen`;
+      return `also require ${labelAccount(c.account)} to be frozen`;
     case "reduce_amount":
       return `checkpoint ${c.checkpoint} spends less (${c.newAmountIn} tinybar)`;
     case "lower_ceiling":
@@ -60,7 +61,7 @@ export const ObjectionCard = ({ o }: { o: ObjectionView }) => {
         )}
       </div>
 
-      <div className="text-xs rounded bg-base-200 px-2 py-1">
+      <div className="mono text-xs text-base-content/60">
         ENS, read live: {o.ensName || "?"} lists{" "}
         {listed.isLoading ? (
           "…"
@@ -81,14 +82,21 @@ export const ObjectionCard = ({ o }: { o: ObjectionView }) => {
       </div>
 
       {o.text !== null && (
-        <blockquote className="border-l-4 border-base-300 pl-3 text-sm whitespace-pre-wrap break-words">{o.text}</blockquote>
+        <blockquote className="m-0 border-l-2 border-base-300 pl-3 text-sm whitespace-pre-wrap break-words">{o.text}</blockquote>
       )}
 
       {r && (
         <div className="text-sm">
-          <span className="font-medium">Ruling: </span>
-          {r.reason}
-          {change && <div className="mt-1 text-success">Plan change: {change}</div>}
+          {change && <div className="mb-1 font-medium text-success">Plan change: {change}</div>}
+          <details className="group">
+            <summary className="cursor-pointer list-none text-base-content/75">
+              <span className="line-clamp-2 group-open:line-clamp-none">
+                <span className="font-medium text-base-content">Ruling: </span>
+                {r.reason}
+              </span>
+              <span className="text-xs text-base-content/55 underline group-open:hidden">Read the full ruling</span>
+            </summary>
+          </details>
         </div>
       )}
       {o.changeBlocked && <div className="text-sm text-warning">Change blocked by code: {o.changeBlocked}</div>}

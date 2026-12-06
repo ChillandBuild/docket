@@ -17,3 +17,12 @@ export const IDS = {
 
 /** How often open cases refresh (ms). The API caches the log for 5 s, so faster gains nothing. */
 export const POLL_MS = 5000;
+
+/** Display labels for the STAGED actors' accounts (deployments/testnet.json). Labels only: no logic reads them. */
+const STAGED_ACCOUNTS: { [id: string]: string } = {
+  [process.env.NEXT_PUBLIC_DOCKET_ATTACKER_A ?? "0.0.11726217"]: "STAGED attacker A",
+  [process.env.NEXT_PUBLIC_DOCKET_ATTACKER_B ?? "0.0.11726218"]: "STAGED attacker B",
+};
+
+/** "0.0.11726218" → "STAGED attacker B · 0.0.11726218"; unknown ids pass through. */
+export const labelAccount = (id: string) => (STAGED_ACCOUNTS[id] ? `${STAGED_ACCOUNTS[id]} · ${id}` : id);

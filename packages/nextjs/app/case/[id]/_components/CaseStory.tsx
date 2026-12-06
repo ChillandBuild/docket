@@ -11,10 +11,17 @@ const DOT: { [k in StoryTone]: string } = {
   good: "bg-success text-success-content",
   bad: "bg-error text-error-content",
   warn: "bg-warning text-warning-content",
+  protected: "bg-base-content text-base-100",
 };
-const LINE: { [k in StoryTone]: string } = { neutral: "bg-base-300", good: "bg-success", bad: "bg-error", warn: "bg-warning" };
+const LINE: { [k in StoryTone]: string } = {
+  neutral: "bg-base-300",
+  good: "bg-success",
+  bad: "bg-error",
+  warn: "bg-warning",
+  protected: "bg-base-content/60",
+};
 const STEP_MS = 350;
-const MARK: { [k in StoryTone]: string } = { neutral: "·", good: "✓", bad: "✕", warn: "!" };
+const MARK: { [k in StoryTone]: string } = { neutral: "·", good: "✓", bad: "✕", warn: "!", protected: "⛨" };
 
 /** The case as an animated story: each step in order, each linked to the transaction that proves it. */
 export const CaseStory = ({ c }: { c: CaseDetail }) => {
@@ -23,8 +30,8 @@ export const CaseStory = ({ c }: { c: CaseDetail }) => {
   if (steps.length < 2) return null;
 
   return (
-    <section className="panel" aria-labelledby="story">
-      <div className="flex flex-col gap-3 p-5">
+    <section className="panel lg:flex lg:max-h-[calc(100svh-6rem)] lg:flex-col" aria-labelledby="story">
+      <div className="flex min-h-0 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="story" className="m-0 text-xl">
             The case, step by step
@@ -41,7 +48,7 @@ export const CaseStory = ({ c }: { c: CaseDetail }) => {
         <p className="text-xs text-base-content/60">
           STAGED crisis on Hedera testnet and Sepolia. Every step links to its real transaction.
         </p>
-        <ul key={run} className="timeline timeline-vertical timeline-compact -ml-2">
+        <ul key={run} className="timeline timeline-vertical timeline-compact -ml-2 min-h-0 overflow-y-auto pr-1">
           {steps.map((s, i) => (
             <li key={s.key} className="story-step" style={{ animationDelay: `${i * STEP_MS}ms` }}>
               {i > 0 && <hr className={LINE[s.tone]} />}
