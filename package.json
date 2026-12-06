@@ -6,7 +6,8 @@
     "packages": [
       "packages/nextjs",
       "packages/foundry",
-      "packages/agent"
+      "packages/agent",
+      "packages/mcp"
     ]
   },
   "scripts": {

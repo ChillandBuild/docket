@@ -1,0 +1,29 @@
+{
+  "name": "@docket/mcp",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Docket MCP server: lets Claude or any MCP client read Docket's verdicts and cases and file an objection, through the agent API. Holds no keys.",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "bin": {
+    "docket-mcp": "src/index.ts"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "viem": "2.58.8",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
