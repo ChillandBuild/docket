@@ -43,7 +43,7 @@ Link: https://ethglobal.com/events/agenticmarkets/prizes/ens
 | E4 | Submit with a link to a working live demo, as a video alone won't qualify. | Hosted page; a judge files an objection with a guest name | 1:00–1:30 | **No hosted URL yet.** Built: the page and the guest objection form ([ObjectionForm.tsx](../packages/nextjs/app/case/%5Bid%5D/_components/ObjectionForm.tsx), [objections.ts:98-101](../packages/agent/src/api/objections.ts#L98-L101)), guest names ([refs.md](refs.md)). Not shown anywhere: a judge filing a guest objection on a hosted page, ruled and paid. The ruled-and-paid run so far came from our bots ([README proof rows 14-15](../README.md)) | ☐ |
 
 **Ideas the track description lists (none required), and where Docket stands:**
-- [ ] Manage the agent fleet as a subtree of your namespace (spawn under it, prune the weak) → our case, bot and guest names are a subtree of `docket.eth`
+- [x] Manage the agent fleet as a subtree of your namespace (spawn under it, prune the weak) → our case, bot and guest names are a subtree of `docket.eth`
 - [ ] Enhanced Access Control: delegate rights to edit specific records → stretch 4 (verdict records through a role limited to one key)
 - [ ] Publish what an agent does and how to reach it over MCP or A2A (ENSIP-26 agent text records) → stretch 3
 - [ ] Link the name to an onchain agent registry entry (ENSIP-25) → not planned
