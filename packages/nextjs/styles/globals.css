@@ -197,16 +197,20 @@ h1, h2, h3 { letter-spacing: -0.035em; font-weight: 500; }
 [data-enter="3"] { animation-delay: 0.16s; }
 [data-enter="4"] { animation-delay: 0.26s; }
 
-/* The dealt moment: a pulse running along the case pipeline. */
-@keyframes pulse-run { from { left: 0%; } to { left: 100%; } }
-.pipe { position: relative; height: 2px; background: var(--color-base-300); }
-.pipe::after { content: ""; position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 9999px; background: var(--color-primary); box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-primary) 20%, transparent); animation: pulse-run 3.2s linear infinite; }
+/* The dealt moment: a pulse running along the case lifecycle (CaseFlow). */
+@keyframes pulse-run { from { left: 0%; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } to { left: 100%; opacity: 0; } }
+.flow-line { position: absolute; top: calc(2rem + 20px); left: calc(2rem + 20px); right: calc(2rem + 20px); height: 2px; background: var(--color-base-300); }
+.flow-line::after { content: ""; position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 9999px; background: var(--color-primary); box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-primary) 20%, transparent); animation: pulse-run 3.2s linear infinite; }
+.flow-node { position: relative; display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid var(--color-base-300); background: var(--color-base-100); color: var(--color-primary); }
+
+/* "Protected": a checkpoint that refused is Docket working, not a failure. */
+.tone-protected { background: color-mix(in oklab, var(--color-base-content) 8%, transparent); color: var(--color-base-content); }
 
 /* Live dot */
 @keyframes live { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .live-dot { width: 7px; height: 7px; border-radius: 9999px; background: var(--color-success); animation: live 1.6s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-enter], .pipe::after, .live-dot { animation: none; }
+  [data-enter], .flow-line::after, .live-dot { animation: none; }
   .lift:hover, .btn:hover, .btn:active { transform: none; }
 }

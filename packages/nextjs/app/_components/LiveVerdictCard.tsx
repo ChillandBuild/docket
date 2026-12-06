@@ -2,12 +2,17 @@
 
 import { useLiveVerdict } from "~~/hooks/docket/useDocket";
 import { safeHref } from "~~/utils/docket/api";
+import snapshotVerdict from "~~/utils/docket/fixtures/verdict-live.json";
 import { fmtMoney, fmtUsd } from "~~/utils/docket/format";
+import type { LiveVerdict } from "~~/utils/docket/types";
 
 /** Demo 0:00–0:20: two mainnet tokens both called "USD Coin"; a price rule buys the wrong one. Live reads. */
 export const LiveVerdictCard = () => {
-  const { data: v, isLoading, error, fromSnapshot, stale } = useLiveVerdict();
-  const live = !fromSnapshot && !stale;
+  const { data, isLoading, error, fromSnapshot, stale } = useLiveVerdict();
+  // While the first live read is in flight, show the recorded Dec 5 read (labelled), never an empty frame.
+  const v = data ?? (isLoading ? (snapshotVerdict as LiveVerdict) : undefined);
+  const recorded = fromSnapshot || (!data && isLoading);
+  const live = !recorded && !stale;
 
   return (
     <section className="app-frame" aria-labelledby="live-verdict">
@@ -18,7 +23,7 @@ export const LiveVerdictCard = () => {
         <span className="ml-2">docket · live verdict</span>
         <span className="ml-auto flex items-center gap-1.5">
           {live ? <span className="live-dot" aria-hidden /> : <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />}
-          {fromSnapshot ? "recorded Dec 5" : stale ? "last read, updates paused" : "Hedera mainnet, live"}
+          {isLoading && !data ? "reading mainnet…" : fromSnapshot ? "recorded Dec 5" : stale ? "last read, updates paused" : "Hedera mainnet, live"}
         </span>
       </div>
 
@@ -27,8 +32,7 @@ export const LiveVerdictCard = () => {
           Two tokens called &ldquo;USD Coin&rdquo;. Which one is safe?
         </h2>
 
-        {isLoading && <div className="skeleton h-40 w-full" aria-label="loading live verdict" />}
-        {!isLoading && !v && <p className="m-0 text-sm text-error">{error?.message ?? "No verdict yet."}</p>}
+        {!v && <p className="m-0 text-sm text-error">{error?.message ?? "No verdict yet."}</p>}
 
         {v && (
           <>
@@ -79,8 +83,7 @@ export const LiveVerdictCard = () => {
               })}
             </div>
             <p className="m-0 text-xs text-base-content/50">
-              Plain code, no model: buy only within 5% of $1 in a pool over $10,000. Read{" "}
-              {new Date(v.readAt).toLocaleTimeString()}.
+              Plain code, no model: buy only within 5% of $1 in a pool over $10,000. {recorded ? "Recorded read from Dec 5." : `Read ${new Date(v.readAt).toLocaleTimeString()}.`}
             </p>
           </>
         )}

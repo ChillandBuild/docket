@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { ApiError, TOKEN_ID, docketApi, safeHref } from "~~/utils/docket/api";
 import { fmtMoney, fmtUsd } from "~~/utils/docket/format";
@@ -81,7 +81,13 @@ const Result = ({ r }: { r: Check }) => {
   );
 };
 
-/** Pre-trade check of any Hedera mainnet stablecoin, live (GET /api/check/:tokenId). */
+const READS = [
+  ["Mirror node", "issuer keys, total supply, paused"],
+  ["SaucerSwap V1", "the HBAR pool's price and depth"],
+  ["Rule, in code", "within 5% of $1, pool over $10,000"],
+] as const;
+
+/** Pre-trade check of any Hedera mainnet stablecoin, live (GET /api/check/:tokenId). Opens on a real example. */
 export const TokenCheck = () => {
   const [id, setId] = useState("");
   const m = useMutation<Check, ApiError, string>({ mutationFn: t => docketApi.check(t) });
@@ -90,55 +96,73 @@ export const TokenCheck = () => {
     setId(v);
     if (TOKEN_ID.test(v)) m.mutate(v);
   };
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    m.mutate(EXAMPLES[1].id); // read-only GET; the section never opens empty
+  }, [m]);
   const invalid = id.trim() !== "" && !TOKEN_ID.test(id.trim());
 
   return (
-    <div className="flex flex-col gap-4">
-      <form
-        className="flex flex-col gap-3 sm:flex-row"
-        onSubmit={e => {
-          e.preventDefault();
-          run(id);
-        }}
-      >
-        <label className="sr-only" htmlFor="token-id">
-          Hedera token id
-        </label>
-        <input
-          id="token-id"
-          className={`input mono w-full sm:max-w-xs ${invalid ? "input-error" : ""}`}
-          placeholder="0.0.456858"
-          value={id}
-          onChange={e => setId(e.target.value)}
-          inputMode="decimal"
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <button type="submit" className="btn btn-primary" disabled={m.isPending || !TOKEN_ID.test(id.trim())}>
-          {m.isPending ? "Reading mainnet…" : "Check this token"}
-        </button>
-      </form>
-      <div className="flex flex-wrap items-center gap-2 text-sm text-base-content/60">
-        <span>Try:</span>
-        {EXAMPLES.map(x => (
-          <button
-            key={x.id}
-            type="button"
-            className="mono rounded-md border border-base-300 px-2 py-1 text-xs transition-colors hover:border-primary hover:text-base-content"
-            onClick={() => run(x.id)}
-          >
-            {x.label} {x.id}
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <div className="flex flex-col gap-4">
+        <form
+          className="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row"
+          onSubmit={e => {
+            e.preventDefault();
+            run(id);
+          }}
+        >
+          <label className="sr-only" htmlFor="token-id">
+            Hedera token id
+          </label>
+          <input
+            id="token-id"
+            className={`input mono h-11 w-full ${invalid ? "input-error" : ""}`}
+            placeholder="Any token id, e.g. 0.0.456858"
+            value={id}
+            onChange={e => setId(e.target.value)}
+            inputMode="decimal"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button type="submit" className="btn btn-primary h-11" disabled={m.isPending}>
+            {m.isPending ? "Reading mainnet…" : "Check this token"}
           </button>
-        ))}
+        </form>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-base-content/60">
+          <span>Try:</span>
+          {EXAMPLES.map(x => (
+            <button
+              key={x.id}
+              type="button"
+              className="mono min-h-11 rounded-md border border-base-300 px-3 text-xs transition-colors hover:border-primary hover:text-base-content"
+              onClick={() => run(x.id)}
+            >
+              {x.label} {x.id}
+            </button>
+          ))}
+        </div>
+        {invalid && <p className="m-0 text-sm text-error">A Hedera token id looks like 0.0.456858.</p>}
+        <dl className="m-0 mt-2 flex flex-col divide-y divide-base-300 border-y border-base-300 text-sm">
+          {READS.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4 py-2.5">
+              <dt className="text-base-content/55">{k}</dt>
+              <dd className="m-0 text-right">{v}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-      {invalid && <p className="m-0 text-sm text-error">A Hedera token id looks like 0.0.456858.</p>}
-      {m.isError && (
-        <p className="m-0 text-sm text-error">
-          {m.error.status === 0 ? "The Docket agent can't be reached right now, so this check can't run." : m.error.message}
-        </p>
-      )}
-      {m.isPending && <div className="skeleton h-40 w-full" aria-label="reading Hedera mainnet" />}
-      {m.data && !m.isPending && <Result r={m.data} />}
+      <div className="min-w-0">
+        {m.isError && (
+          <p className="m-0 text-sm text-error">
+            {m.error.status === 0 ? "The Docket agent can't be reached right now, so this check can't run." : m.error.message}
+          </p>
+        )}
+        {m.isPending && <div className="skeleton h-56 w-full" aria-label="reading Hedera mainnet" />}
+        {m.data && !m.isPending && <Result r={m.data} />}
+      </div>
     </div>
   );
 };
