@@ -77,33 +77,33 @@ Until S2, B codes against a mock of A's Hedera module with exactly these signatu
 **Goal:** the crisis scenario runs from scripts, end to end on testnet. HashScan shows one `CheckpointFailed(NOT_FROZEN)` and then the checkpoints passing with real SaucerSwap swaps.
 
 ### Tasks (riskiest first; each check has a time limit)
-- [ ] **A0. Step 0 (both, about 1 h):**
+- [ ] **A0. Step 0 (both, about 1 h):** Accounts done Dec 4 (refs.md "Demo accounts", IDs in deployments/testnet.json); **left: the 2-of-2 fee collector** (FINISH_PLAN Phase 1b).
   - Create testnet accounts and fund them from portal.hedera.com: agent, treasury, issuer, attacker (0.0.A), attacker's second account (0.0.B), 3 bots, 3 guests, and the fee collector.
   - The fee collector's key is a 2-of-2 of our two personal keys, so the agent can't spend from it. HashScan shows this.
   - Write every ID to `deployments/testnet.json`; keys go in `.env` only.
-- [ ] **A1. Check 1 (≤ 3 h):** a minimal contract schedules its own call 60 s ahead with HIP-1215, and it fires on its own.
+- [x] **A1. Check 1 (≤ 3 h):** a minimal contract schedules its own call 60 s ahead with HIP-1215, and it fires on its own. Passed Dec 4 (refs.md gate row 1): msg.sender at fire = the contract; CLAUDE.md "Verified SDK patterns".
   - Record who `msg.sender` is at fire time, the gas used, and how HashScan shows a scheduled call (issue #2269 was open).
   - Write the result in `CLAUDE.md` under "Verified SDK patterns".
-- [ ] **A2. Check 4 (≤ 2 h):**
+- [x] **A2. Check 4 (≤ 2 h):** Passed Dec 4 (refs.md gate row 4, "Paid objection e2e"); log topic 0.0.11726225. Note: the topic exempts check 4's account G 0.0.11725818, not the agent; fixed with the 2-of-2 topic (Phase 1b).
   - Create the objection topic with a HIP-991 fixed fee of 2 HBAR, paid to the fee collector, with the agent's key fee-exempt.
   - A bot account posts, and the fee shows up in the fee collector.
   - Also create the free log topic.
-- [ ] **A3. Check 3 (≤ 3 h):** create USDX with freeze, wipe and supply keys, and seed a SaucerSwap testnet pool (USDX/USDC or USDX/HBAR). Find out whether creating a pool costs a fee.
-- [ ] **A4. Check 2 (≤ 4 h, after A1 and A3):** inside the scheduled call, the contract:
+- [x] **A3. Check 3 (≤ 3 h):** create USDX with freeze, wipe and supply keys, and seed a SaucerSwap testnet pool (USDX/USDC or USDX/HBAR). Find out whether creating a pool costs a fee. Passed Dec 4 (refs.md gate row 3): V1 pool fee $2 on testnet.
+- [x] **A4. Check 2 (≤ 4 h, after A1 and A3):** inside the scheduled call, the contract: Passed Dec 4 (refs.md gate row 2).
   - reads `isFrozen` and `getTokenKey` through 0x167, and `totalSupply` from the token's own ERC-20 address (it is not on 0x167);
   - swaps through the SaucerSwap router with a minimum output.
   - It needs token association, router approval, and HBAR in the contract for gas.
-- [ ] **A5. `Docket.sol` in full:**
+- [x] **A5. `Docket.sol` in full:** Done Dec 4 (Docket.sol v2, refs.md "Docket.sol end-to-end"); forge 34 pass.
   - `openPlan`, `cancelPlan` and `fire`, with every condition in `Conditions`.
   - The swap runs inside try/catch so a low output emits `MIN_OUT`.
   - An agent-only guard.
   - Tests for each failure code.
-- [ ] **A6. Hedera module** (`packages/agent/src/hedera/`): the 8 functions in §2, with tests against recorded mirror-node responses. `auditToken` must work on mainnet too (live verdict).
-- [ ] **A7. Scenario scripts:** crisis steps 1, 2 and 9 from PRD §5.2 (mint and sell, freeze 0.0.A, 0.0.B dumps, freeze 0.0.B and wipe). Also `reset-scenario`, so the demo can run again for every judge and for every video take.
-- [ ] **A8. Deploy and verify** `Docket.sol` on HashScan (Sourcify), and update `deployments/testnet.json`.
-- [ ] **A9. Live verdict:** `auditToken` on mainnet for 0.0.1055459 and 0.0.456858, plus prices, fed to B's ruling.
-- [ ] **A10. Host the agent** on an always-on server. Judging runs Dec 7–10, so it has to stay up. Add a low-balance alert on the treasury and guest accounts.
-- [ ] **A11. Proof:**
+- [x] **A6. Hedera module** (`packages/agent/src/hedera/`): the 8 functions in §2, with tests against recorded mirror-node responses. `auditToken` must work on mainnet too (live verdict). Done Dec 4 (refs.md "Hedera module end-to-end").
+- [x] **A7. Scenario scripts:** crisis steps 1, 2 and 9 from PRD §5.2 (mint and sell, freeze 0.0.A, 0.0.B dumps, freeze 0.0.B and wipe). Also `reset-scenario`, so the demo can run again for every judge and for every video take. Done Dec 4–6 (refs.md "A7 crisis scenario"; `tx:scenario`, incl. reset). The hero runs as `tx:hero-onchain` + `tx:scenario` (no separate crisis.ts).
+- [x] **A8. Deploy and verify** `Docket.sol` on HashScan (Sourcify), and update `deployments/testnet.json`. Done Dec 4: 0.0.11726732, Sourcify exact_match (checked again Dec 6 on Sourcify API v2).
+- [x] **A9. Live verdict:** `auditToken` on mainnet for 0.0.1055459 and 0.0.456858, plus prices, fed to B's ruling. Done Dec 4 (refs.md "A9 live verdict inputs"), served at /api/verdict/live.
+- [ ] **A10. Host the agent** on an always-on server. Judging runs Dec 7–10, so it has to stay up. Add a low-balance alert on the treasury and guest accounts. Alert loop built into `npm run agent` (src/api/main.ts) and railway.json now starts it; **left: deploy it** (FINISH_PLAN Phase 2).
+- [x] **A11. Proof:** Done Dec 6: README proof table rows 1–16 and the Hedera half of docs/PRIZES.md.
   - The README proof table: HashScan links for every scheduled call, pass, fail, swap, payout and HCS topic.
   - The Hedera half of `docs/PRIZES.md`.
 
