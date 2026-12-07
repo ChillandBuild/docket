@@ -1,30 +1,49 @@
 # Keeps the hosted agent API (Render free instance) awake during judging, so the demo page shows live data instead of
-# its recorded snapshot. Render free instances sleep after 15 minutes without traffic; this pings /api/health every
-# 5 minutes (GitHub's shortest schedule; runs can start a few minutes late). Read-only: it sends no transaction.
+# its recorded snapshot. Render free instances sleep after 15 minutes without traffic.
+#
+# Why a loop: GitHub runs scheduled workflows best effort and drops many starts (a */5 schedule fired twice in 21 hours,
+# Dec 6–7). A job that has started keeps running, so each run pings every 4 minutes for ~5h45m. The hourly trigger then
+# only needs to fire once every few hours; a new run replaces the old one (concurrency), so only one loop runs at a time.
+# Public repo: Actions minutes are free. Read-only: it sends no transaction.
 # Stops itself after STOP_AFTER so it does not use up Render's 750 free instance-hours a month. Delete after judging.
 name: keep-agent-awake
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions: {}
 
+concurrency:
+  group: keep-agent-awake
+  cancel-in-progress: true
+
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 355
     env:
       HEALTH_URL: https://docket-agent.onrender.com/api/health
       STOP_AFTER: "2026-12-20"
+      LOOP_MINUTES: "345"
+      EVERY_SECONDS: "240"
     steps:
-      - name: Ping the agent API
+      - name: Ping the agent API every 4 minutes
         run: |
           if [[ "$(date -u +%F)" > "$STOP_AFTER" ]]; then
             echo "Past $STOP_AFTER: keep-alive is off. Delete this workflow."
             exit 0
           fi
-          # A sleeping instance takes about a minute to wake, so allow 120 s and retry twice.
-          curl -fsS --retry 2 --retry-delay 10 --max-time 120 -o /dev/null \
-            -w "health %{http_code} in %{time_total}s\n" "$HEALTH_URL"
+          end=$((SECONDS + LOOP_MINUTES * 60))
+          ok=0; failed=0
+          while (( SECONDS < end )); do
+            # A sleeping instance takes about a minute to wake, so allow 120 s. One failed ping does not stop the loop.
+            if curl -fsS --max-time 120 -o /dev/null -w "$(date -u +%H:%M:%S) health %{http_code} in %{time_total}s\n" "$HEALTH_URL"; then
+              ok=$((ok + 1))
+            else
+              failed=$((failed + 1)); echo "$(date -u +%H:%M:%S) ping failed"
+            fi
+            sleep "$EVERY_SECONDS"
+          done
+          echo "done: $ok ok, $failed failed"
